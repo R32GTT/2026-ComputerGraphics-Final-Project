@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="2026 ComputerGraphics Final Project/2026 ComputerGraphics Final Project.vcxproj" />
+</Solution>

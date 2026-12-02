@@ -174,26 +174,41 @@ copy /Y "$(ProjectDir)Dependencies\bin\Release\x64\glew32.dll" "$(OutDir)" &gt;n
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="src\AircraftVisual.cpp" />
     <ClCompile Include="src\App.cpp" />
     <ClCompile Include="src\Assets.cpp" />
     <ClCompile Include="src\Bloom.cpp" />
     <ClCompile Include="src\Camera.cpp" />
+    <ClCompile Include="src\Enemy.cpp" />
+    <ClCompile Include="src\FlightModel.cpp" />
     <ClCompile Include="src\Framebuffer.cpp" />
+    <ClCompile Include="src\Game.cpp" />
+    <ClCompile Include="src\Hud.cpp" />
     <ClCompile Include="src\Input.cpp" />
     <ClCompile Include="src\Mesh.cpp" />
+    <ClCompile Include="src\ParticleSystem.cpp" />
     <ClCompile Include="src\Shader.cpp" />
+    <ClCompile Include="src\Terrain.cpp" />
     <ClCompile Include="src\Window.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="src\AircraftVisual.h" />
     <ClInclude Include="src\App.h" />
     <ClInclude Include="src\Assets.h" />
     <ClInclude Include="src\Bloom.h" />
     <ClInclude Include="src\Camera.h" />
+    <ClInclude Include="src\Enemy.h" />
+    <ClInclude Include="src\FlightModel.h" />
     <ClInclude Include="src\Framebuffer.h" />
+    <ClInclude Include="src\Game.h" />
     <ClInclude Include="src\GL.h" />
+    <ClInclude Include="src\Hud.h" />
     <ClInclude Include="src\Input.h" />
+    <ClInclude Include="src\MathUtils.h" />
     <ClInclude Include="src\Mesh.h" />
+    <ClInclude Include="src\ParticleSystem.h" />
     <ClInclude Include="src\Shader.h" />
+    <ClInclude Include="src\Terrain.h" />
     <ClInclude Include="src\Window.h" />
   </ItemGroup>
   <ItemGroup>
@@ -203,6 +218,10 @@ copy /Y "$(ProjectDir)Dependencies\bin\Release\x64\glew32.dll" "$(OutDir)" &gt;n
     <None Include="assets\shaders\bloom_bright.frag" />
     <None Include="assets\shaders\composite.frag" />
     <None Include="assets\shaders\fullscreen.vert" />
+    <None Include="assets\shaders\hud.frag" />
+    <None Include="assets\shaders\hud.vert" />
+    <None Include="assets\shaders\particle.frag" />
+    <None Include="assets\shaders\particle.vert" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

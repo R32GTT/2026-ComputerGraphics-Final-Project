@@ -2,11 +2,16 @@
 
 in vec3 vWorldPosition;
 in vec3 vNormal;
+in vec3 vColor;
 
 uniform vec3 uBaseColor;
 uniform vec3 uEmissive;
 uniform vec3 uCameraPosition;
 uniform vec3 uLightDirection;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform float uSpecularStrength;
+uniform float uAlpha;
 uniform bool uUseLighting;
 
 out vec4 FragColor;
@@ -14,7 +19,8 @@ out vec4 FragColor;
 void main()
 {
     // Output is linear HDR. Tone mapping and gamma happen in the composite pass.
-    vec3 color = uBaseColor + uEmissive;
+    vec3 baseColor = uBaseColor * vColor;
+    vec3 color = baseColor + uEmissive;
 
     if (uUseLighting)
     {
@@ -32,12 +38,16 @@ void main()
         vec3 ambient = mix(groundAmbient, skyAmbient, hemisphere);
 
         vec3 sunColor = vec3(1.0, 0.94, 0.82);
-        vec3 diffuse = uBaseColor * sunColor * diffuseFactor;
-        vec3 specular = vec3(0.45) * specularFactor;
+        vec3 diffuse = baseColor * sunColor * diffuseFactor;
+        vec3 specular = vec3(uSpecularStrength) * specularFactor;
 
         float rim = pow(1.0 - max(dot(normal, viewDirection), 0.0), 3.0);
-        color = ambient * uBaseColor + diffuse + specular + vec3(0.10, 0.22, 0.32) * rim + uEmissive;
+        color = ambient * baseColor + diffuse + specular + vec3(0.10, 0.22, 0.32) * rim + uEmissive;
     }
 
-    FragColor = vec4(color, 1.0);
+    float viewDistance = length(vWorldPosition - uCameraPosition);
+    float fogFactor = 1.0 - exp(-pow(viewDistance * uFogDensity, 2.0));
+    color = mix(color, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+    FragColor = vec4(color, uAlpha);
 }

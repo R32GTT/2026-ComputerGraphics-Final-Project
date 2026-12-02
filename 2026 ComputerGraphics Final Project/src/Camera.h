@@ -7,31 +7,16 @@ class Camera
 public:
     Camera();
 
-    void SetPosition(const glm::vec3& position) { m_position = position; }
-    void SetLookAt(const glm::vec3& target);
-    void SetAspectRatio(float aspectRatio);
-    void Rotate(float mouseDeltaX, float mouseDeltaY);
+    void SetPose(const glm::vec3& position, const glm::vec3& target, const glm::vec3& up);
+    void SetPerspective(float fieldOfViewDegrees, float aspectRatio, float nearPlane, float farPlane);
 
     const glm::vec3& Position() const { return m_position; }
-    glm::vec3 Forward() const;
-    glm::vec3 Right() const;
-    glm::vec3 Up() const;
-
-    glm::mat4 View() const;
-    glm::mat4 Projection() const;
-    glm::mat4 ViewProjection() const;
-
-    float FieldOfViewDegrees() const { return m_fieldOfViewDegrees; }
+    const glm::mat4& View() const { return m_view; }
+    const glm::mat4& Projection() const { return m_projection; }
+    glm::mat4 ViewProjection() const { return m_projection * m_view; }
 
 private:
-    void ClampPitch();
-
-    glm::vec3 m_position{9.0f, 6.0f, 15.0f};
-    float m_yawRadians = 0.0f;
-    float m_pitchRadians = 0.0f;
-    float m_fieldOfViewDegrees = 60.0f;
-    float m_aspectRatio = 16.0f / 9.0f;
-    float m_nearPlane = 0.1f;
-    float m_farPlane = 2000.0f;
-    float m_mouseSensitivity = 0.12f; // Degrees per pixel.
+    glm::vec3 m_position{0.0f};
+    glm::mat4 m_view{1.0f};
+    glm::mat4 m_projection{1.0f};
 };

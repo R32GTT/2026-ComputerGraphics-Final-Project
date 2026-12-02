@@ -129,13 +129,13 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)Dependencies\lib-vc2026;$(ProjectDir)Dependencies\lib\Release\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)Dependencies\lib-vc2026;$(ProjectDir)Dependencies\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>glfw3dll.lib;glew32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)" mkdir "$(OutDir)"
 copy /Y "$(ProjectDir)Dependencies\lib-vc2026\glfw3.dll" "$(OutDir)" &gt;nul
-copy /Y "$(ProjectDir)Dependencies\bin\Release\x64\glew32.dll" "$(OutDir)" &gt;nul</Command>
+copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
       <Message>Copying GLFW and GLEW runtime DLLs</Message>
     </PostBuildEvent>
     <Manifest>
@@ -159,13 +159,13 @@ copy /Y "$(ProjectDir)Dependencies\bin\Release\x64\glew32.dll" "$(OutDir)" &gt;n
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>$(ProjectDir)Dependencies\lib-vc2026;$(ProjectDir)Dependencies\lib\Release\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(ProjectDir)Dependencies\lib-vc2026;$(ProjectDir)Dependencies\;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>glfw3dll.lib;glew32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>if not exist "$(OutDir)" mkdir "$(OutDir)"
 copy /Y "$(ProjectDir)Dependencies\lib-vc2026\glfw3.dll" "$(OutDir)" &gt;nul
-copy /Y "$(ProjectDir)Dependencies\bin\Release\x64\glew32.dll" "$(OutDir)" &gt;nul</Command>
+copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
       <Message>Copying GLFW and GLEW runtime DLLs</Message>
     </PostBuildEvent>
     <Manifest>

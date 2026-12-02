@@ -24,7 +24,13 @@
     <ClCompile Include="src\Assets.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Bloom.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Camera.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Framebuffer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Input.cpp">
@@ -47,7 +53,13 @@
     <ClInclude Include="src\Assets.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Bloom.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Camera.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Framebuffer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\GL.h">
@@ -71,6 +83,18 @@
       <Filter>Shaders</Filter>
     </None>
     <None Include="assets\shaders\basic.vert">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\bloom_blur.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\bloom_bright.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\composite.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\fullscreen.vert">
       <Filter>Shaders</Filter>
     </None>
   </ItemGroup>

@@ -97,6 +97,15 @@ void App::Initialize()
     m_camera.SetPosition(glm::vec3(9.0f, 6.0f, 15.0f));
     m_camera.SetLookAt(glm::vec3(0.0f, 1.2f, 0.0f));
 
+    const int sceneWidth = m_window.FramebufferWidth();
+    const int sceneHeight = m_window.FramebufferHeight();
+    m_sceneTarget.Create(sceneWidth, sceneHeight, true);
+
+    m_bloom.Initialize(sceneWidth, sceneHeight);
+    m_bloom.SetThreshold(1.0f);
+    m_bloom.SetStrength(0.85f);
+    m_bloom.SetExposure(1.0f);
+
     std::cout << "[Framework] Controls:\n"
               << "  RMB (hold) : look around\n"
               << "  W/A/S/D    : move\n"
@@ -105,7 +114,7 @@ void App::Initialize()
               << "  ESC        : release cursor, then quit\n";
 
     m_window.SetTitle(
-        "OpenGL Framework | RMB look | WASD move | Q/E down/up | Shift fast | ESC quit");
+        "OpenGL Framework | HDR Bloom | RMB look | WASD move | Q/E down/up | Shift fast | ESC quit");
 }
 
 void App::Run()
@@ -208,8 +217,13 @@ void App::Render()
         return;
     }
 
+    m_sceneTarget.EnsureSize(width, height);
+    m_bloom.Resize(width, height);
+
+    m_sceneTarget.Bind();
     glViewport(0, 0, width, height);
-    glClearColor(0.045f, 0.055f, 0.075f, 1.0f);
+    glEnable(GL_DEPTH_TEST);
+    glClearColor(0.006f, 0.009f, 0.018f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     m_shader.Bind();
@@ -223,6 +237,7 @@ void App::Render()
     m_shader.SetMat4("uModel", identity);
     m_shader.SetMat3("uNormalMatrix", glm::mat3(1.0f));
     m_shader.SetVec3("uBaseColor", glm::vec3(0.025f, 0.085f, 0.095f));
+    m_shader.SetVec3("uEmissive", glm::vec3(0.0f));
     m_shader.SetBool("uUseLighting", false);
     m_grid->Draw();
 
@@ -234,10 +249,26 @@ void App::Render()
     m_shader.SetMat4("uModel", cubeModel);
     m_shader.SetMat3("uNormalMatrix", glm::transpose(glm::inverse(glm::mat3(cubeModel))));
     m_shader.SetVec3("uBaseColor", glm::vec3(0.17f, 0.38f, 0.62f));
+    m_shader.SetVec3("uEmissive", glm::vec3(0.0f));
     m_shader.SetBool("uUseLighting", true);
     m_cube->Draw();
 
+    // HDR emissive marker. Values above 1.0 survive the threshold and produce bloom.
+    glm::mat4 beaconModel = glm::translate(identity, glm::vec3(3.8f, 3.4f, 1.0f));
+    beaconModel = glm::rotate(beaconModel, m_elapsedSeconds * 0.9f, glm::vec3(0.0f, 1.0f, 0.0f));
+    beaconModel = glm::scale(beaconModel, glm::vec3(0.25f));
+
+    m_shader.SetMat4("uModel", beaconModel);
+    m_shader.SetMat3("uNormalMatrix", glm::transpose(glm::inverse(glm::mat3(beaconModel))));
+    m_shader.SetVec3("uBaseColor", glm::vec3(0.0f));
+    m_shader.SetVec3("uEmissive", glm::vec3(8.0f, 3.2f, 1.0f));
+    m_shader.SetBool("uUseLighting", false);
+    m_cube->Draw();
+
     Shader::Unbind();
+
+    // Bright pass -> separable Gaussian blur -> ACES tone map + bloom composite.
+    m_bloom.Apply(m_sceneTarget.ColorTexture(), width, height);
 }
 
 void App::UpdateWindowTitle(float deltaTime)
@@ -261,7 +292,7 @@ void App::UpdateWindowTitle(float deltaTime)
     m_titleTimer = 0.0f;
 
     std::ostringstream title;
-    title << "OpenGL Framework | "
+    title << "OpenGL Framework | HDR Bloom | "
           << static_cast<int>(m_displayedFps + 0.5f) << " FPS | "
           << m_window.FramebufferWidth() << 'x' << m_window.FramebufferHeight() << " | "
           << "RMB look | WASD move | Q/E down/up | Shift fast | ESC quit";

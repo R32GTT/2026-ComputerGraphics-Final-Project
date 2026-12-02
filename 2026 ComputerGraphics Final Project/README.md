@@ -12,7 +12,25 @@ Ace Combat 스타일 게임의 출발점. 현재 단계는 **빌드 환경 + 창
 - 자유 카메라 (마우스 회전, WASD 이동)
 - 셰이더 파일 로딩/컴파일/링크, 에러 로그
 - 큐브/그리드 메시, VAO/VBO/EBO
-- 기본 방향광 + 앰비언트 + 스페큘러 + 감마 보정
+- 기본 방향광 + 앰비언트 + 스페큘러
+- HDR 씬 렌더 타깃 (`RGBA16F` + depth)
+- 블룸: 밝기 추출 → 가로/세로 가우시안 블러 → ACES 톤매핑 합성
+- HDR emissive 비콘으로 블룸 확인
+- 향후 FXAA/디퍼드/SSAO를 붙일 수 있는 후처리 구조
+
+## 렌더 파이프라인
+
+```text
+Scene -> HDR FBO (linear color)
+      -> bright pass (half resolution)
+      -> separable Gaussian blur (3 iterations)
+      -> ACES tone map + vignette + gamma -> default framebuffer
+```
+
+- `Framebuffer`가 씬/HDR/블러 타깃을 관리한다.
+- `Bloom`이 밝기 추출, 블러, 합성 패스를 관리한다.
+- 씬 셰이더(`basic.frag`)는 선형 HDR 값을 출력하고, 감마는 최종 합성에서만 적용한다.
+- 현재 FBO 경로에서는 창의 4x MSAA를 사용하지 않는다. 필요하면 FXAA 또는 multisample resolve를 추가한다.
 
 ## 조작
 
@@ -45,4 +63,6 @@ Visual Studio에서 `2026 ComputerGraphics Final Project.slnx`를 열고 **x64**
 2. 비행 모델, 1인칭/3인칭 카메라
 3. 지형 충돌, 기관총, 미사일
 4. 적 AI, 알파/스케일 연출
-5. HDR/블룸, 파티클, HUD
+5. 파티클, HUD
+6. FXAA, 그림자, SSAO (선택)
+7. PBR (선택)

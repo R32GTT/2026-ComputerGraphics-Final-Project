@@ -34,6 +34,11 @@ void Camera::SetPerspective(
     float nearPlane,
     float farPlane)
 {
+    //다른 매개변수들 예외 처리 추가
+    if (fieldOfViewDegrees <= 0.0f || fieldOfViewDegrees >= 180.0f) return;
+
+    if (nearPlane <= 0.0f || farPlane <= nearPlane) return;
+
     const float safeAspect = aspectRatio > 0.0f ? aspectRatio : (16.0f / 9.0f);
     m_projection = glm::perspective(
         fieldOfViewDegrees * Math::DegreesToRadians,

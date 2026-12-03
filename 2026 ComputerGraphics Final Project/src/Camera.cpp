@@ -15,6 +15,15 @@ Camera::Camera()
 
 void Camera::SetPose(const glm::vec3& position, const glm::vec3& target, const glm::vec3& up)
 {
+    //잘못된 입력이 들어 왔을 때 기존 카메라 상태 유지하기
+    glm::vec3 direction = target - position;
+
+    if (glm::length(direction) < 0.0001f) return;
+
+    glm::vec3 right = glm::cross(glm::normalize(direction), up);
+
+    if (glm::length(right) < 0.0001f) return;
+
     m_position = position;
     m_view = glm::lookAt(position, target, up);
 }

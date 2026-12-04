@@ -3,6 +3,7 @@
 #include "Camera.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 struct AircraftState;
 class Enemy;
@@ -32,4 +33,6 @@ private:
     float m_lockWeight = 0.0f;
     glm::vec3 m_lockOffset{0.0f};
     bool m_hasLockOffset = false;
+    glm::quat m_chaseOrientation{1.0f, 0.0f, 0.0f, 0.0f};
+    bool m_hasChaseOrientation = false;
 };

@@ -171,7 +171,7 @@ void Game::SpawnEnemy()
     //추가: 알파값 수동 설정 적용
     if (m_manualAlphaEnabled)
     {
-        //enemy.SetAlpha(m_enemyAlpha);
+        enemy.SetAlpha(m_enemyAlpha);
     }
 
     //추가: 스케일값 수동 설정 적용

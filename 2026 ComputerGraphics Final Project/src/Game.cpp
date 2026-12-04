@@ -83,6 +83,14 @@ void Game::Reset()
     m_player.missileAmmo = 8;
     m_player.visual.SetControls(0.0f, 0.0f, 0.0f, 0.65f, true, 0.016f);
 
+    //알파값 및 스케일값 초기화
+    //기존 R키를 눌러 게임을 재시작했을 때 수동 설정 상태를 초기화하기 위한 코드
+    m_enemyAlpha = 1.0f;
+    m_enemyScale = 1.0f;
+
+    m_manualAlphaEnabled = false;
+    m_manualScaleEnabled = false;
+
     SpawnInitialEnemies();
     ValidateTarget();
     AddMessage("ENGAGE HOSTILES - PRESS H FOR CONTROLS", 5.0f);

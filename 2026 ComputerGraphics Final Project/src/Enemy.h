@@ -24,6 +24,10 @@ public:
     void SetStealth(bool stealth, float phaseOffset);
     void SetScalePulse(float baseScale, bool pulse, float phaseOffset);
 
+    //SetAlpha함수 선언
+    void SetAlpha(float alpha);
+
+
     void Update(float deltaTime, const EnemyContext& context);
     void Draw(
         Shader& shader,
@@ -55,6 +59,9 @@ private:
     glm::vec3 ChooseDesiredDirection(const EnemyContext& context, float& desiredSpeed);
     void UpdateAlphaAndScale(float deltaTime);
     void UpdateVisualControls(float deltaTime);
+
+    //사용자가 설정한 알파값을 저장하기 위한 변수
+    float m_manualAlpha = 1.0f;
 
     int m_id = -1;
     bool m_advanced = false;

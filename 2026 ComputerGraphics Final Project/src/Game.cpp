@@ -1516,7 +1516,9 @@ void Game::DrawWarnings(float uiScale)
 void Game::DrawHelpOverlay(float uiScale)
 {
     const float width = 510.0f * uiScale;
-    const float height = 330.0f * uiScale;
+
+    //적들 알파값, 스케일 수정되는것 설명을 위해서 330 -> 410으로 수정
+    const float height = 410.0f * uiScale;
     const float x = static_cast<float>(m_hudWidth) * 0.5f - width * 0.5f;
     const float y = 90.0f * uiScale;
 
@@ -1546,8 +1548,8 @@ void Game::DrawHelpOverlay(float uiScale)
         "G          LANDING GEAR",
         "R          RESTART SORTIE",
         "ESC        PAUSE",
-        "1/2        Enemy alpha down/up",
-        "3/4        Enemy scale down/up",
+        "1/2        ENEMY ALPHA DOWN/UP",
+        "3/4        ENEMY SCALE DOWN/UP",
     };
 
     for (const char* line : lines)
@@ -1591,6 +1593,31 @@ void Game::DrawPauseOverlay(bool paused, float uiScale)
     const char* line4 = "C CAMERA   G GEAR   H HELP   R RESTART";
     m_hud.Text(centerX - m_hud.TextWidth(line4, 1.4f * uiScale) * 0.5f,
         285.0f * uiScale, line4, 1.4f * uiScale, glm::vec4(0.5f, 0.75f, 0.8f, 0.95f));
+
+    //적 알파값 조작 안내
+    const char* line5 = "1/2 ENEMY ALPHA DOWN/UP";
+
+    m_hud.Text(
+        centerX - m_hud.TextWidth(line5, 1.4f * uiScale) * 0.5f,
+        305.0f * uiScale,
+        line5,
+        1.4f * uiScale,
+        glm::vec4(0.5f, 0.75f, 0.8f, 0.95f)
+    );
+
+    //적 스케일값 조작 안내
+    const char* line6 = "3/4 ENEMY SCALE DOWN/UP";
+
+    m_hud.Text(
+        centerX - m_hud.TextWidth(line6, 1.4f * uiScale) * 0.5f,
+        325.0f * uiScale,
+        line6,
+        1.4f * uiScale,
+        glm::vec4(0.5f, 0.75f, 0.8f, 0.95f)
+
+    );
+
+
 }
 
 void Game::AddMessage(const std::string& message, float duration)

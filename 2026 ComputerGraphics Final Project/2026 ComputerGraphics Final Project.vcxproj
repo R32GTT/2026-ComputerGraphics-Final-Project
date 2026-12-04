@@ -182,6 +182,7 @@ copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
     <ClCompile Include="src\Enemy.cpp" />
     <ClCompile Include="src\FlightModel.cpp" />
     <ClCompile Include="src\Framebuffer.cpp" />
+    <ClCompile Include="src\Gbuffer.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\Hud.cpp" />
     <ClCompile Include="src\Input.cpp" />
@@ -200,6 +201,7 @@ copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
     <ClInclude Include="src\Enemy.h" />
     <ClInclude Include="src\FlightModel.h" />
     <ClInclude Include="src\Framebuffer.h" />
+    <ClInclude Include="src\Gbuffer.h" />
     <ClInclude Include="src\Game.h" />
     <ClInclude Include="src\GL.h" />
     <ClInclude Include="src\Hud.h" />

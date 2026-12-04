@@ -2,6 +2,7 @@
 
 #include "Bloom.h"
 #include "Framebuffer.h"
+#include "Gbuffer.h"
 #include "Game.h"
 #include "Window.h"
 
@@ -24,6 +25,7 @@ private:
 
     Window m_window;
     Framebuffer m_sceneTarget;
+    Gbuffer m_gbuffer;
     Bloom m_bloom;
     Game m_game;
 

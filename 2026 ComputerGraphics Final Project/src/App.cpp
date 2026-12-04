@@ -87,6 +87,7 @@ void App::Initialize()
     const int width = m_window.FramebufferWidth();
     const int height = m_window.FramebufferHeight();
     m_sceneTarget.Create(width, height, true);
+    m_gbuffer.Create(width, height);
     m_bloom.Initialize(width, height);
     m_bloom.SetThreshold(1.0f);
     m_bloom.SetStrength(0.9f);
@@ -175,6 +176,7 @@ void App::Render()
     }
 
     m_sceneTarget.EnsureSize(width, height);
+    m_gbuffer.EnsureSize(width, height);
     m_bloom.Resize(width, height);
 
     m_sceneTarget.Bind();

@@ -53,7 +53,7 @@ void Game::Initialize(int width, int height)
     m_player.visual.SetModel(m_playerModel);
 
     Reset();
-    UpdateCamera(1.0f / 60.0f, width, height);
+    UpdateCamera(1.0f / 60.0f, width, height, false);
 }
 
 void Game::Reset()
@@ -70,9 +70,8 @@ void Game::Reset()
     m_elapsedTime = 0.0f;
     m_messageTimer = 0.0f;
     m_message.clear();
-    m_cockpitView = false;
+    m_cameraRig.Reset();
     m_helpVisible = false;
-    m_cameraInitialized = false;
     m_gunSide = 1.0f;
     m_mouseStick = glm::vec2(0.0f);
 
@@ -211,7 +210,7 @@ void Game::Update(
     if (input.WasKeyPressed(GLFW_KEY_R))
     {
         Reset();
-        UpdateCamera(deltaTime, width, height);
+        UpdateCamera(deltaTime, width, height, false);
         return;
     }
 
@@ -221,9 +220,8 @@ void Game::Update(
     }
     if (input.WasKeyPressed(GLFW_KEY_C))
     {
-        m_cockpitView = !m_cockpitView;
-        m_cameraInitialized = false;
-        AddMessage(m_cockpitView ? "COCKPIT VIEW" : "CHASE VIEW", 1.5f);
+        m_cameraRig.ToggleCockpit();
+        AddMessage(m_cameraRig.IsCockpit() ? "COCKPIT VIEW" : "CHASE VIEW", 1.5f);
     }
     if (input.WasKeyPressed(GLFW_KEY_G))
     {
@@ -428,7 +426,11 @@ void Game::Update(
         m_messageTimer -= deltaTime;
     }
 
-    UpdateCamera(deltaTime, width, height);
+    UpdateCamera(
+        deltaTime,
+        width,
+        height,
+        input.IsKeyDown(GLFW_KEY_LEFT_ALT));
 }
 
 void Game::UpdateEnemies(float deltaTime)
@@ -795,7 +797,6 @@ void Game::PlayerCrash()
     m_particles.SpawnExplosion(m_crashPosition, 3.0f);
     AddMessage("AIRCRAFT LOST - RESPAWNING", 3.0f);
     m_mouseStick = glm::vec2(0.0f);
-    m_cameraInitialized = false;
 }
 
 void Game::RespawnPlayer()
@@ -809,7 +810,6 @@ void Game::RespawnPlayer()
     m_player.missileCooldown = 0.0f;
     m_player.missileAmmo = 8;
     m_player.visual.SetControls(0.0f, 0.0f, 0.0f, 0.65f, true, 0.016f);
-    m_cameraInitialized = false;
     m_targetId = -1;
     ValidateTarget();
     AddMessage("AIRBORNE - WEAPONS READY", 2.0f);
@@ -928,66 +928,23 @@ const Enemy* Game::FindTarget() const
     return nullptr;
 }
 
-void Game::UpdateCamera(float deltaTime, int width, int height)
+void Game::UpdateCamera(
+    float deltaTime,
+    int width,
+    int height,
+    bool lockHeld)
 {
-    const float aspect = height > 0
-        ? static_cast<float>(width) / static_cast<float>(height)
-        : (16.0f / 9.0f);
-
-    if (!m_player.alive)
-    {
-        const glm::vec3 eye = m_crashPosition + glm::vec3(35.0f, 25.0f, 35.0f);
-        m_cameraPosition = eye;
-        m_cameraTarget = m_crashPosition;
-        m_cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
-        m_camera.SetPose(eye, m_crashPosition, m_cameraUp);
-        m_camera.SetPerspective(65.0f, aspect, 0.4f, 30000.0f);
-        return;
-    }
-
-    const glm::vec3 forward = FlightModel::Forward(m_player.flight);
-    const glm::vec3 up = FlightModel::Up(m_player.flight);
-
-    if (m_cockpitView)
-    {
-        const glm::vec3 eye = m_player.flight.position +
-            m_player.flight.orientation * glm::vec3(0.0f, 1.10f, -1.55f);
-        m_cameraPosition = eye;
-        m_cameraTarget = eye + forward * 200.0f;
-        m_cameraUp = up;
-        m_camera.SetPose(m_cameraPosition, m_cameraTarget, m_cameraUp);
-        m_camera.SetPerspective(78.0f, aspect, 0.35f, 30000.0f);
-        m_cameraInitialized = true;
-        return;
-    }
-
-    const glm::vec3 desiredEye = m_player.flight.position +
-        m_player.flight.orientation * glm::vec3(0.0f, 5.2f, 19.0f);
-    const glm::vec3 desiredTarget = m_player.flight.position +
-        forward * 32.0f +
-        up * 2.4f;
-
-    if (!m_cameraInitialized)
-    {
-        m_cameraPosition = desiredEye;
-        m_cameraTarget = desiredTarget;
-    }
-    else
-    {
-        m_cameraPosition = Math::Damp(m_cameraPosition, desiredEye, 22.0f, deltaTime);
-        m_cameraTarget = Math::Damp(m_cameraTarget, desiredTarget, 24.0f, deltaTime);
-    }
-
-    m_cameraPosition.y = std::max(
-        m_cameraPosition.y,
-        m_terrain.SurfaceHeightAt(m_cameraPosition.x, m_cameraPosition.z) + 3.0f);
-
-    glm::vec3 cameraUp = glm::mix(glm::vec3(0.0f, 1.0f, 0.0f), up, 0.30f);
-    cameraUp = NormalizeOr(cameraUp, glm::vec3(0.0f, 1.0f, 0.0f));
-    m_cameraUp = cameraUp;
-    m_camera.SetPose(m_cameraPosition, m_cameraTarget, m_cameraUp);
-    m_camera.SetPerspective(68.0f, aspect, 0.5f, 30000.0f);
-    m_cameraInitialized = true;
+    m_cameraRig.Update(
+        m_player.flight,
+        m_player.alive,
+        m_crashPosition,
+        FindTarget(),
+        lockHeld,
+        deltaTime,
+        width,
+        height,
+        m_terrain,
+        m_camera);
 }
 
 void Game::EmitEngineParticles(
@@ -1123,7 +1080,7 @@ void Game::DrawPlayer(Shader& shader)
         glm::mat4_cast(m_player.flight.orientation);
 
     shader.SetFloat("uAlpha", 1.0f);
-    m_player.visual.Draw(shader, m_unitCube, transform, 1.0f, m_cockpitView);
+    m_player.visual.Draw(shader, m_unitCube, transform, 1.0f, m_cameraRig.IsCockpit());
 }
 
 void Game::DrawEnemies(Shader& shader)
@@ -1313,7 +1270,7 @@ void Game::RenderHud(int width, int height, bool paused)
     };
 
     rightAligned(height - 130.0f * s, m_player.gearDown ? "GEAR DOWN" : "GEAR UP", 1.3f * s, gearColor);
-    rightAligned(height - 116.0f * s, m_cockpitView ? "CAM COCKPIT" : "CAM CHASE", 1.3f * s, dim);
+    rightAligned(height - 116.0f * s, m_cameraRig.IsCockpit() ? "CAM COCKPIT" : "CAM CHASE", 1.3f * s, dim);
     rightAligned(height - 102.0f * s, m_helpVisible ? "H HELP ON" : "H HELP", 1.3f * s, dim);
     rightAligned(height - 70.0f * s, m_player.gunCooldown > 0.0f ? "GUN WAIT" : "GUN READY",
         1.4f * s, m_player.gunCooldown > 0.0f ? dim : white);

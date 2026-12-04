@@ -2,6 +2,7 @@
 
 #include "AircraftVisual.h"
 #include "Camera.h"
+#include "CameraRig.h"
 #include "Enemy.h"
 #include "FlightModel.h"
 #include "Hud.h"
@@ -93,7 +94,7 @@ private:
     void UpdateEnemies(float deltaTime);
     void UpdateBullets(float deltaTime);
     void UpdateMissiles(float deltaTime);
-    void UpdateCamera(float deltaTime, int width, int height);
+    void UpdateCamera(float deltaTime, int width, int height, bool lockHeld);
 
     void FireGun();
     void FireMissile();
@@ -141,6 +142,7 @@ private:
     ParticleSystem m_particles;
     Hud m_hud;
     Camera m_camera;
+    CameraRig m_cameraRig;
     Skybox m_skybox;
     ModelLibrary m_models;
     std::shared_ptr<const Model> m_playerModel;
@@ -160,15 +162,10 @@ private:
     float m_messageTimer = 0.0f;
     std::string m_message;
 
-    bool m_cockpitView = false;
     bool m_helpVisible = false;
-    bool m_cameraInitialized = false;
     int m_hudWidth = 1280;
     int m_hudHeight = 720;
 
-    glm::vec3 m_cameraPosition{0.0f};
-    glm::vec3 m_cameraTarget{0.0f};
-    glm::vec3 m_cameraUp{0.0f, 1.0f, 0.0f};
     glm::vec3 m_crashPosition{0.0f};
 
     glm::vec2 m_mouseStick{0.0f};

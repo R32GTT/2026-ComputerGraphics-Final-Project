@@ -249,7 +249,7 @@ void Game::Update(
         {
             if (enemy.IsAlive())
             {
-                //enemy.SetAlpha(m_enemyAlpha);
+                enemy.SetAlpha(m_enemyAlpha);
             }
         }
 

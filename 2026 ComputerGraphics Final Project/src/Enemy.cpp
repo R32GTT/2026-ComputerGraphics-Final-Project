@@ -251,6 +251,7 @@ void Enemy::UpdateAlphaAndScale(float deltaTime)
     }
     else
     {
+        //수정된 부분
         m_stealthAmount = m_manualAlpha;
     }
 

@@ -66,6 +66,19 @@ public:
     void Reset();
 
 private:
+
+    //적 알파값과 사이즈 수정위한 변수 추가
+    //m_enemyAlpha: 사용자가 설정한 알파값
+    //m_enemyScale: 사용자가 설정한 크기 배율
+    //m_manualAlphaEnabled: 알파값 수동 설정 여부
+    //m_manualScaleEnabled: 스케일 수동 설정 여부
+    float m_enemyAlpha = 1.0f;
+    float m_enemyScale = 1.0f;
+
+    bool m_manualAlphaEnabled = false;
+    bool m_manualScaleEnabled = false;
+
+
     void UpdatePlayer(
         const Input& input,
         const glm::vec2& mouseDelta,

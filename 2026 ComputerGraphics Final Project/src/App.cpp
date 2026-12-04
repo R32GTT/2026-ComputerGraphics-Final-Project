@@ -89,6 +89,7 @@ void App::Initialize()
     m_sceneTarget.Create(width, height, true);
     m_gbuffer.Create(width, height);
     m_bloom.Initialize(width, height);
+    m_deferredLighting.Initialize();
     m_bloom.SetThreshold(1.0f);
     m_bloom.SetStrength(0.9f);
     m_bloom.SetExposure(1.0f);
@@ -135,6 +136,17 @@ void App::Run()
 void App::Update(float deltaTime)
 {
     Input& input = m_window.GetInput();
+
+    const int viewKeys[5] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5 };
+    const char* viewNames[5] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive" };
+    for (int i = 0; i < 5; ++i)
+    {
+        if (input.WasKeyPressed(viewKeys[i]))
+        {
+            m_renderView = i;
+            std::cout << "[Render] View: " << viewNames[i] << '\n';
+        }
+    }
 
     if (input.WasKeyPressed(GLFW_KEY_ESCAPE))
     {
@@ -186,7 +198,46 @@ void App::Render()
     glClearColor(kClearColor[0], kClearColor[1], kClearColor[2], 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    m_game.RenderScene(width, height);
+    if (m_renderView == 0)
+    {
+        m_game.RenderScene(width, height);
+    }
+    else
+    {
+        m_gbuffer.Bind();
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        m_game.RenderGeometry(width, height);
+
+        m_sceneTarget.Bind();
+        
+    if (m_renderView == 1)
+    {
+        const Camera& camera = m_game.GetCamera();
+        LightingParams params;
+        params.inverseViewProjection = glm::inverse(camera.ViewProjection());
+        params.cameraPosition = camera.Position();
+        params.lightDirection = m_game.LightDirection();
+        params.fogColor = m_game.FogColor();
+        params.fogDensity = m_game.FogDensity();
+
+        glDisable(GL_DEPTH_TEST);
+        m_deferredLighting.Apply(m_gbuffer, params);
+        glEnable(GL_DEPTH_TEST);
+
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, m_gbuffer.Handle());
+        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    }
+    else
+    {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, m_gbuffer.Handle());
+        glReadBuffer(GL_COLOR_ATTACHMENT0 + (m_renderView - 2));
+        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    }
+    m_sceneTarget.Bind();
+
+        m_game.RenderForward(width, height);
+    }
 
     m_bloom.Apply(m_sceneTarget.ColorTexture(), width, height);
     m_game.RenderHud(width, height, m_paused);

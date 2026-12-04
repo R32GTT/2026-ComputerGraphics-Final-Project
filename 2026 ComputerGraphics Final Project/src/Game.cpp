@@ -15,6 +15,7 @@
 namespace
 {
     const glm::vec3 kFogColor(0.018f, 0.055f, 0.12f);
+    const glm::vec3 kLightDirection = glm::normalize(glm::vec3(0.35f, 0.82f, 0.42f));
     constexpr float kOpaqueAlphaThreshold = 0.995f;
     constexpr float kFogDensity = 0.00011f;
     constexpr float kPlayerCollisionRadius = 7.0f;
@@ -983,6 +984,10 @@ void Game::EmitPlayerEffects(float deltaTime)
     (void)up;
 }
 
+glm::vec3 Game::LightDirection() const { return kLightDirection; }
+glm::vec3 Game::FogColor() const { return kFogColor; }
+float Game::FogDensity() const { return kFogDensity; }
+
 void Game::SetupForwardShader()
 {
     Shader& shader = m_modelShader;
@@ -990,7 +995,7 @@ void Game::SetupForwardShader()
     shader.Bind();
     shader.SetMat4("uViewProjection", m_camera.ViewProjection());
     shader.SetVec3("uCameraPosition", m_camera.Position());
-    shader.SetVec3("uLightDirection", glm::normalize(glm::vec3(0.35f, 0.82f, 0.42f)));
+    shader.SetVec3("uLightDirection", kLightDirection);
     shader.SetVec3("uFogColor", kFogColor);
     shader.SetFloat("uFogDensity", kFogDensity);
 }

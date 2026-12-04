@@ -66,6 +66,9 @@ public:
     void RenderForward(int width, int height); 
     void RenderHud(int width, int height, bool paused);
     void Reset();
+    glm::vec3 LightDirection() const;
+    glm::vec3 FogColor() const;
+    float FogDensity() const; 
     const Camera& GetCamera() const { return m_camera; } 
 
 private:
@@ -90,7 +93,7 @@ private:
     void ValidateTarget();
     Enemy* FindTarget();
     const Enemy* FindTarget() const;
-
+    
     void SetupForwardShader();
 
     void EmitEngineParticles(

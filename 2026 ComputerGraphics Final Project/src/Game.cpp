@@ -40,6 +40,7 @@ void Game::Initialize(int width, int height)
         Assets::Get("shaders/basic.vert").string(),
         Assets::Get("shaders/basic.frag").string());
 
+    m_skybox.Initialize();
     m_unitCube = Mesh::CreateCube(1.0f);
     m_terrain.Initialize();
     m_particles.Initialize();
@@ -990,6 +991,8 @@ void Game::RenderScene(int width, int height)
 {
     m_hudWidth = width;
     m_hudHeight = height;
+
+    m_skybox.Render(m_camera.Projection(), m_camera.View());
 
     Shader& shader = m_modelShader;
     shader.Bind();

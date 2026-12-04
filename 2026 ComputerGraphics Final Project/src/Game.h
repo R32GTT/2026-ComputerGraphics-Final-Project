@@ -9,6 +9,7 @@
 #include "Model.h"
 #include "ParticleSystem.h"
 #include "Shader.h"
+#include "Skybox.h"
 #include "Terrain.h"
 
 #include <glm/glm.hpp>
@@ -124,6 +125,7 @@ private:
     ParticleSystem m_particles;
     Hud m_hud;
     Camera m_camera;
+    Skybox m_skybox;
     ModelLibrary m_models;
     std::shared_ptr<const Model> m_playerModel;
     std::shared_ptr<const Model> m_enemyModel;

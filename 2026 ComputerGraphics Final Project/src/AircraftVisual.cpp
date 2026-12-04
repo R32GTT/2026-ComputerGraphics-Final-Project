@@ -198,6 +198,8 @@ void AircraftVisual::Draw(
 {
     const float clampedAlpha = std::clamp(alpha, 0.0f, 1.0f);
 
+    shader.SetBool("uHasAlbedo", false);
+
     if (m_modelInstance && !cockpitView)
     {
         shader.SetFloat("uSpecularStrength", 0.38f);
@@ -206,6 +208,7 @@ void AircraftVisual::Draw(
             aircraftTransform * m_modelTransform,
             clampedAlpha,
             m_modelTint);
+        shader.SetBool("uHasAlbedo", false);
         return;
     }
 

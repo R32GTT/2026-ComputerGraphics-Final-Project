@@ -166,6 +166,20 @@ void Game::SpawnEnemy()
     {
         enemy.SetScalePulse(2.0f, true, phaseDistribution(m_random));
     }
+
+    //기존적과 새로 등장하는 적들에게 적용하기 위한 코드
+    //추가: 알파값 수동 설정 적용
+    if (m_manualAlphaEnabled)
+    {
+        //enemy.SetAlpha(m_enemyAlpha);
+    }
+
+    //추가: 스케일값 수동 설정 적용
+    if (m_manualScaleEnabled)
+    {
+        enemy.SetScalePulse(m_enemyScale, false, 0.0f);
+    }
+
     m_enemies.push_back(std::move(enemy));
     m_spawnTimer = 3.0f;
     AddMessage("NEW HOSTILE CONTACT", 2.0f);

@@ -1131,6 +1131,8 @@ void Game::DrawProjectiles(Shader& shader)
 {
     shader.SetBool("uUseLighting", false);
     shader.SetFloat("uSpecularStrength", 0.0f);
+    shader.SetFloat("uMetallic", 0.0f);
+    shader.SetFloat("uRoughness", 1.0f);
     shader.SetFloat("uAlpha", 1.0f);
 
     for (const Bullet& bullet : m_bullets)

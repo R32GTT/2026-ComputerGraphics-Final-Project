@@ -121,6 +121,23 @@ void AircraftVisual::BuildParts(
     AddPart("canopy_frame_R", glm::vec3(0.0f), {0.80f, 1.00f, -3.10f}, {0.06f, 0.06f, 1.8f},
         accent, noEmissive,
         SurfaceKind::Cockpit, 1.0f, false, true);
+
+        for (AircraftPart& part : m_parts)
+    {
+        const std::string& n = part.name;
+        if (n == "canopy")
+        {
+            part.metallic = 0.0f;  part.roughness = 0.05f;
+        }
+        else if (n.rfind("engine_", 0) == 0 || n.rfind("exhaust_", 0) == 0)
+        {
+            part.metallic = 1.0f;  part.roughness = 0.35f;
+        }
+        else if (n.rfind("gear_", 0) == 0)
+        {
+            part.metallic = 0.8f;  part.roughness = 0.5f;
+        }
+    }
 }
 
 void AircraftVisual::SetControls(
@@ -204,6 +221,8 @@ void AircraftVisual::Draw(
         shader.SetMat4("uModel", model);
         shader.SetMat3("uNormalMatrix", glm::transpose(glm::inverse(glm::mat3(model))));
         shader.SetVec3("uBaseColor", part.color);
+        shader.SetFloat("uMetallic", part.metallic);
+        shader.SetFloat("uRoughness", part.roughness);
         shader.SetVec3(
             "uEmissive",
             part.emissive * (part.surface == SurfaceKind::EngineGlow ? part.engineIntensity : 1.0f));

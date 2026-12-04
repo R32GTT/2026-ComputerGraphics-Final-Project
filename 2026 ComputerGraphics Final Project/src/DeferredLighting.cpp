@@ -27,7 +27,7 @@ void DeferredLighting::Apply(const Gbuffer& gbuffer, const LightingParams& param
         return;
     }
 
-     m_shader.Bind();
+    m_shader.Bind();
     m_shader.SetInt("gAlbedo", 0);
     m_shader.SetInt("gNormal", 1);
     m_shader.SetInt("gEmissive", 2);
@@ -37,6 +37,8 @@ void DeferredLighting::Apply(const Gbuffer& gbuffer, const LightingParams& param
     m_shader.SetVec3("uLightDirection", params.lightDirection);
     m_shader.SetVec3("uFogColor", params.fogColor);
     m_shader.SetFloat("uFogDensity", params.fogDensity);
+    m_shader.SetFloat("uSunIntensity", params.sunIntensity);
+    m_shader.SetInt("uDebugView", params.debugView);
 
     // (2) 텍스처 4장을 유닛 0~3에 바인딩
     const GLuint textures[4] = {

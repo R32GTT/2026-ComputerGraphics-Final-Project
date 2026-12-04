@@ -12,6 +12,8 @@ uniform vec3 uCameraPosition;
 uniform vec3 uLightDirection;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
+uniform float uSunIntensity;
+uniform int uDebugView;
 
 out vec4 FragColor;
 
@@ -20,6 +22,36 @@ vec3 ReconstructWorldPosition(vec2 uv, float depth)
     vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
     vec4 world = uInverseViewProjection * clip;
     return world.xyz / world.w;
+}
+
+const float PI = 3.14159265359;
+
+float DistributionGGX(float NdotH, float roughness)
+{
+    float a  = roughness * roughness;
+    float a2 = a * a;
+    float d  = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    return a2 / (PI * d * d);
+}
+
+float GeometrySchlickGGX(float NdotX, float roughness)
+{
+    float r = roughness + 1.0;
+    float k = (r * r) / 8.0;
+    return NdotX / (NdotX * (1.0 - k) + k);
+}
+float GeometrySmith(float NdotV, float NdotL, float roughness)
+{
+    return GeometrySchlickGGX(NdotV, roughness) * GeometrySchlickGGX(NdotL, roughness);
+}
+
+vec3 FresnelSchlick(float cosTheta, vec3 F0)
+{
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+vec3 FresnelSchlickRoughness(float cosTheta, vec3 F0, float roughness)
+{
+    return F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
 void main()
@@ -35,39 +67,68 @@ void main()
     vec4 normalSample   = texture(gNormal, vTexCoord);
     vec4 emissiveSample = texture(gEmissive, vTexCoord);
 
-    vec3 baseColor         = albedoSample.rgb;
-    float specularStrength = albedoSample.a;
-    vec3 normal            = normalize(normalSample.xyz);
-    vec3 emissive          = emissiveSample.rgb;
-    bool useLighting       = emissiveSample.a > 0.5;
-    vec3 worldPosition     = ReconstructWorldPosition(vTexCoord, depth);
+    vec3 baseColor     = albedoSample.rgb;
+    float metallic     = albedoSample.a;
+    float roughness    = max(normalSample.a, 0.04);
+    vec3 normal        = normalize(normalSample.xyz);
+    vec3 emissive      = emissiveSample.rgb;
+    bool useLighting   = emissiveSample.a > 0.5;
+    vec3 worldPosition = ReconstructWorldPosition(vTexCoord, depth);
+
+    if (uDebugView == 1)
+    {
+        FragColor = vec4(metallic, roughness, 0.0, 1.0);
+        return;
+    }
 
     vec3 color = baseColor + emissive;
     if (useLighting)
     {
-        vec3 lightDirection = normalize(uLightDirection);
-        vec3 viewDirection = normalize(uCameraPosition - worldPosition);
-        vec3 halfVector = normalize(lightDirection + viewDirection);
+        vec3 N = normal;
+        vec3 V = normalize(uCameraPosition - worldPosition);
+        vec3 L = normalize(uLightDirection);
+        vec3 H = normalize(V + L);
 
-        float diffuseFactor = max(dot(normal, lightDirection), 0.0);
-        float specularFactor = pow(max(dot(normal, halfVector), 0.0), 64.0);
+        float NdotL = max(dot(N, L), 0.0);
+        float NdotV = max(dot(N, V), 0.0);
+        float NdotH = max(dot(N, H), 0.0);
+        float HdotV = max(dot(H, V), 0.0);
 
-        vec3 skyAmbient = vec3(0.16, 0.20, 0.27);
+        vec3 F0 = mix(vec3(0.04), baseColor, metallic);
+
+        float D = DistributionGGX(NdotH, roughness);
+        float G = GeometrySmith(NdotV, NdotL, roughness);
+        vec3  F = FresnelSchlick(HdotV, F0);
+
+        vec3 specular = (D * G * F) / (4.0 * NdotV * NdotL + 0.0001);
+        vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
+        vec3 diffuse = kD * baseColor / PI;
+
+        vec3 sunRadiance = vec3(1.0, 0.94, 0.82) * uSunIntensity;
+        vec3 direct = (diffuse + specular) * sunRadiance * NdotL;
+
+        vec3 skyAmbient    = vec3(0.16, 0.20, 0.27);
         vec3 groundAmbient = vec3(0.055, 0.060, 0.070);
-        float hemisphere = normal.y * 0.5 + 0.5;
-        vec3 ambient = mix(groundAmbient, skyAmbient, hemisphere);
+        vec3 irradiance = mix(groundAmbient, skyAmbient, N.y * 0.5 + 0.5);
 
-        vec3 sunColor = vec3(1.0, 0.94, 0.82);
-        vec3 diffuse = baseColor * sunColor * diffuseFactor;
-        vec3 specular = vec3(specularStrength) * specularFactor;
+        vec3 R = reflect(-V, N);
+        vec3 envColor = mix(groundAmbient, skyAmbient, R.y * 0.5 + 0.5);
 
-        float rim = pow(1.0 - max(dot(normal, viewDirection), 0.0), 3.0);
-        color = ambient * baseColor + diffuse + specular + vec3(0.10, 0.22, 0.32) * rim + emissive;
+        vec3 Fa  = FresnelSchlickRoughness(NdotV, F0, roughness);
+        vec3 kDa = (vec3(1.0) - Fa) * (1.0 - metallic);
+        vec3 ambient = kDa * baseColor * irradiance + Fa * envColor * (1.0 - roughness);
+
+        color = direct + ambient + emissive;
     }
 
     float viewDistance = length(worldPosition - uCameraPosition);
     float fogFactor = 1.0 - exp(-pow(viewDistance * uFogDensity, 2.0));
     color = mix(color, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
+    if (uDebugView == 1)
+    {
+        FragColor = vec4(metallic, roughness, 0.0, 1.0); 
+        return;
+    }
     FragColor = vec4(color, 1.0);
 }

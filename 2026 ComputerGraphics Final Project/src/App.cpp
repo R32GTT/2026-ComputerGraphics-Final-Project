@@ -137,9 +137,9 @@ void App::Update(float deltaTime)
 {
     Input& input = m_window.GetInput();
 
-    const int viewKeys[5] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5 };
-    const char* viewNames[5] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive" };
-    for (int i = 0; i < 5; ++i)
+    const int viewKeys[6] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6 };
+    const char* viewNames[6] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive", "Material" };
+    for (int i = 0; i < 6; ++i)
     {
         if (input.WasKeyPressed(viewKeys[i]))
         {
@@ -211,7 +211,7 @@ void App::Render()
 
         m_sceneTarget.Bind();
         
-    if (m_renderView == 1)
+    if (m_renderView == 1 || m_renderView == 5)
     {
         const Camera& camera = m_game.GetCamera();
         LightingParams params;
@@ -220,6 +220,7 @@ void App::Render()
         params.lightDirection = m_game.LightDirection();
         params.fogColor = m_game.FogColor();
         params.fogDensity = m_game.FogDensity();
+        params.debugView = (m_renderView == 5) ? 1 : 0;
 
         glDisable(GL_DEPTH_TEST);
         m_deferredLighting.Apply(m_gbuffer, params);

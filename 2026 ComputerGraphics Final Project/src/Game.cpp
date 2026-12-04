@@ -213,6 +213,41 @@ void Game::Update(
         SelectNextTarget();
     }
 
+    //알파값 감소 및 증가
+    //적의 알파값 조절
+    const bool alphaDown = input.WasKeyPressed(GLFW_KEY_1);
+
+    const bool alphaUp = input.WasKeyPressed(GLFW_KEY_2);
+
+    if (alphaDown || alphaUp)
+    {
+        if (alphaDown)
+            m_enemyAlpha -= 0.1f;
+
+        if (alphaUp)
+            m_enemyAlpha += 0.1f;
+
+        m_enemyAlpha = std::clamp(m_enemyAlpha, 0.0f, 1.0f);
+
+        m_manualAlphaEnabled = true;
+
+        for (Enemy& enemy : m_enemies)
+        {
+            if (enemy.IsAlive())
+            {
+                //enemy.SetAlpha(m_enemyAlpha);
+            }
+        }
+
+        char buffer[64];
+
+        std::snprintf(buffer, sizeof(buffer), "ENEMY ALPHA : %.2f", m_enemyAlpha);
+
+        //기존에 구현된 기능을 활용하여 변경된 알파값을 화면에 2초 동안 출력하기 위한 코드
+        AddMessage(buffer, 2.0f);
+    }
+
+
     if (mouseControl)
     {
         m_mouseStick.x += -mouseDelta.y * 0.006f;

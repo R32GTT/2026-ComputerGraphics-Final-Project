@@ -220,6 +220,7 @@ copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
     <None Include="assets\shaders\bloom_bright.frag" />
     <None Include="assets\shaders\composite.frag" />
     <None Include="assets\shaders\fullscreen.vert" />
+    <None Include="assets\shaders\gbuffer.frag" />
     <None Include="assets\shaders\hud.frag" />
     <None Include="assets\shaders\hud.vert" />
     <None Include="assets\shaders\particle.frag" />

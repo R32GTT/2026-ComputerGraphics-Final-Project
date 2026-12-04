@@ -148,6 +148,9 @@
     <None Include="assets\shaders\fullscreen.vert">
       <Filter>Shaders</Filter>
     </None>
+    <None Include="assets\shaders\gbuffer.frag">
+      <Filter>Shaders</Filter>
+    </None>
     <None Include="assets\shaders\hud.frag">
       <Filter>Shaders</Filter>
     </None>

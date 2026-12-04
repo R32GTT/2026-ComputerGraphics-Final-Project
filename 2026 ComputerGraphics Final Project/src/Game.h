@@ -62,8 +62,11 @@ public:
         int width,
         int height);
     void RenderScene(int width, int height);
+    void RenderGeometry(int width, int height); 
+    void RenderForward(int width, int height); 
     void RenderHud(int width, int height, bool paused);
     void Reset();
+    const Camera& GetCamera() const { return m_camera; } 
 
 private:
     void UpdatePlayer(
@@ -88,6 +91,8 @@ private:
     Enemy* FindTarget();
     const Enemy* FindTarget() const;
 
+    void SetupForwardShader();
+
     void EmitEngineParticles(
         const glm::mat4& transform,
         const glm::vec3& velocity,
@@ -95,10 +100,11 @@ private:
         float scale,
         float deltaTime);
     void EmitPlayerEffects(float deltaTime);
-    void DrawProjectiles();
+    void DrawProjectiles(Shader& shader);
 
     void DrawPlayer(Shader& shader);
-    void DrawEnemies(Shader& shader);
+    void DrawOpaqueEnemies(Shader& shader);
+    void DrawTransparentEnemies(Shader& shader);
     void DrawWorld(Shader& shader);
 
     void DrawTargetBoxes(const glm::vec2& screenCenter, float uiScale);
@@ -118,6 +124,7 @@ private:
 
     Terrain m_terrain;
     Shader m_modelShader;
+    Shader m_gbufferShader;
     Mesh m_unitCube;
     ParticleSystem m_particles;
     Hud m_hud;

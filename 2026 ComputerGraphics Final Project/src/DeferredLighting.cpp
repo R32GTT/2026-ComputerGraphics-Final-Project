@@ -32,22 +32,26 @@ void DeferredLighting::Apply(const Gbuffer& gbuffer, const LightingParams& param
     m_shader.SetInt("gNormal", 1);
     m_shader.SetInt("gEmissive", 2);
     m_shader.SetInt("gDepth", 3);
+    m_shader.SetInt("gShadowMap", 4);
+    m_shader.SetMat4("uLightViewProjection", params.lightViewProjection);
     m_shader.SetMat4("uInverseViewProjection", params.inverseViewProjection);
     m_shader.SetVec3("uCameraPosition", params.cameraPosition);
     m_shader.SetVec3("uLightDirection", params.lightDirection);
     m_shader.SetVec3("uFogColor", params.fogColor);
+    m_shader.SetFloat("uShadowNormalOffset", params.shadowNormalOffset);
     m_shader.SetFloat("uFogDensity", params.fogDensity);
     m_shader.SetFloat("uSunIntensity", params.sunIntensity);
     m_shader.SetInt("uDebugView", params.debugView);
 
     // (2) 텍스처 4장을 유닛 0~3에 바인딩
-    const GLuint textures[4] = {
+    const GLuint textures[5] = {
         gbuffer.AlbedoTexture(),
         gbuffer.NormalTexture(),
         gbuffer.EmissiveTexture(),
         gbuffer.DepthTexture(),
+        params.shadowTexture,
     };
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 5; ++i)
     {
         glActiveTexture(GL_TEXTURE0 + i);
         glBindTexture(GL_TEXTURE_2D, textures[i]);
@@ -64,7 +68,7 @@ void DeferredLighting::Apply(const Gbuffer& gbuffer, const LightingParams& param
     glBindVertexArray(0);
 
     // (4) 정리: 텍스처 풀기, 상태 되돌리기
-    for (int i = 3; i >= 0; --i)
+    for (int i = 4; i >= 0; --i)
     {
         glActiveTexture(GL_TEXTURE0 + i);
         glBindTexture(GL_TEXTURE_2D, 0);

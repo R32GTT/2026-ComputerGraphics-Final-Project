@@ -6,13 +6,16 @@ uniform sampler2D gAlbedo;
 uniform sampler2D gNormal;
 uniform sampler2D gEmissive;
 uniform sampler2D gDepth; 
+uniform sampler2D gShadowMap;
 
 uniform mat4 uInverseViewProjection;
+uniform mat4 uLightViewProjection;
 uniform vec3 uCameraPosition;
 uniform vec3 uLightDirection;
 uniform vec3 uFogColor;
 uniform float uFogDensity;
 uniform float uSunIntensity;
+uniform float uShadowNormalOffset;
 uniform int uDebugView;
 
 out vec4 FragColor;
@@ -43,6 +46,25 @@ float GeometrySchlickGGX(float NdotX, float roughness)
 float GeometrySmith(float NdotV, float NdotL, float roughness)
 {
     return GeometrySchlickGGX(NdotV, roughness) * GeometrySchlickGGX(NdotL, roughness);
+}
+
+float ComputeShadow(vec3 worldPosition, vec3 N, vec3 L)
+{
+    vec3 p = worldPosition + N * uShadowNormalOffset;
+    vec4 lightClip = uLightViewProjection * vec4(p, 1.0);
+    vec3 uvz = lightClip.xyz / lightClip.w * 0.5 + 0.5;
+    if (uvz.z > 1.0) return 1.0;
+
+    float bias = 0.00005;
+    vec2 texel = 1.0 / vec2(textureSize(gShadowMap, 0));
+    float lit = 0.0;
+    for (int x = -1; x <= 1; ++x)
+    for (int y = -1; y <= 1; ++y)
+    {
+        float closest = texture(gShadowMap, uvz.xy + vec2(x, y) * texel).r;
+        lit += (uvz.z - bias > closest) ? 0.0 : 1.0;
+    }
+    return lit / 9.0;
 }
 
 vec3 FresnelSchlick(float cosTheta, vec3 F0)
@@ -105,7 +127,15 @@ void main()
         vec3 diffuse = kD * baseColor / PI;
 
         vec3 sunRadiance = vec3(1.0, 0.94, 0.82) * uSunIntensity;
-        vec3 direct = (diffuse + specular) * sunRadiance * NdotL;
+
+        float shadow = ComputeShadow(worldPosition, N, L);
+        vec3 direct = (diffuse + specular) * sunRadiance * NdotL * shadow;
+
+        if (uDebugView == 2)
+        {
+            FragColor = vec4(vec3(shadow), 1.0);
+            return;
+        }
 
         vec3 skyAmbient    = vec3(0.16, 0.20, 0.27);
         vec3 groundAmbient = vec3(0.055, 0.060, 0.070);
@@ -124,11 +154,5 @@ void main()
     float viewDistance = length(worldPosition - uCameraPosition);
     float fogFactor = 1.0 - exp(-pow(viewDistance * uFogDensity, 2.0));
     color = mix(color, uFogColor, clamp(fogFactor, 0.0, 1.0));
-
-    if (uDebugView == 1)
-    {
-        FragColor = vec4(metallic, roughness, 0.0, 1.0); 
-        return;
-    }
     FragColor = vec4(color, 1.0);
 }

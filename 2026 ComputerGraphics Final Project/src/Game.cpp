@@ -44,6 +44,9 @@ void Game::Initialize(int width, int height)
     m_gbufferShader.LoadFromFiles(
         Assets::Get("shaders/basic.vert").string(),
         Assets::Get("shaders/gbuffer.frag").string());
+    m_shadowShader.LoadFromFiles(
+        Assets::Get("shaders/basic.vert").string(),
+        Assets::Get("shaders/shadow_depth.frag").string());
 
     m_unitCube = Mesh::CreateCube(1.0f);
     m_terrain.Initialize();
@@ -998,6 +1001,25 @@ void Game::SetupForwardShader()
     shader.SetVec3("uLightDirection", kLightDirection);
     shader.SetVec3("uFogColor", kFogColor);
     shader.SetFloat("uFogDensity", kFogDensity);
+}
+
+void Game::RenderShadowCasters(const glm::mat4& lightViewProjection)
+{
+    Shader& shader = m_shadowShader;
+    shader.Bind();
+    shader.SetMat4("uViewProjection", lightViewProjection);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+
+    DrawWorld(shader);
+    DrawPlayer(shader);
+    DrawOpaqueEnemies(shader);
+
+    glEnable(GL_CULL_FACE);
+    Shader::Unbind();
 }
 
 void Game::RenderGeometry(int width, int height)

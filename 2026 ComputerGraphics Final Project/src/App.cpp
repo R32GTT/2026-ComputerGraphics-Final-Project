@@ -49,7 +49,6 @@ App::~App() = default;
 void App::Initialize()
 {
     m_window.Create(1280, 720, "Ace Combat Prototype");
-
     glewExperimental = GL_TRUE;
     const GLenum glewStatus = glewInit();
     if (glewStatus != GLEW_OK)
@@ -88,6 +87,7 @@ void App::Initialize()
     const int height = m_window.FramebufferHeight();
     m_sceneTarget.Create(width, height, true);
     m_gbuffer.Create(width, height);
+    m_shadowMap.Create(2048);
     m_bloom.Initialize(width, height);
     m_deferredLighting.Initialize();
     m_bloom.SetThreshold(1.0f);
@@ -137,9 +137,9 @@ void App::Update(float deltaTime)
 {
     Input& input = m_window.GetInput();
 
-    const int viewKeys[6] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6 };
-    const char* viewNames[6] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive", "Material" };
-    for (int i = 0; i < 6; ++i)
+    const int viewKeys[7] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6, GLFW_KEY_F7 };
+    const char* viewNames[7] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive", "Material", "Shadow" };
+    for (int i = 0; i < 7; ++i)
     {
         if (input.WasKeyPressed(viewKeys[i]))
         {
@@ -204,6 +204,12 @@ void App::Render()
     }
     else
     {
+        m_shadowMap.UpdateMatrix(m_game.GetCamera().Position(), m_game.LightDirection());
+        m_shadowMap.Bind();
+        glViewport(0, 0, m_shadowMap.Size(), m_shadowMap.Size());
+        glClear(GL_DEPTH_BUFFER_BIT);
+        m_game.RenderShadowCasters(m_shadowMap.LightViewProjection());
+        glViewport(0, 0, width, height);
         m_gbuffer.Bind();
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -211,7 +217,7 @@ void App::Render()
 
         m_sceneTarget.Bind();
         
-    if (m_renderView == 1 || m_renderView == 5)
+    if (m_renderView == 1 || m_renderView == 5 || m_renderView == 6)
     {
         const Camera& camera = m_game.GetCamera();
         LightingParams params;
@@ -220,7 +226,10 @@ void App::Render()
         params.lightDirection = m_game.LightDirection();
         params.fogColor = m_game.FogColor();
         params.fogDensity = m_game.FogDensity();
-        params.debugView = (m_renderView == 5) ? 1 : 0;
+        params.lightViewProjection = m_shadowMap.LightViewProjection();
+        params.shadowTexture = m_shadowMap.DepthTexture();
+        params.shadowNormalOffset = m_shadowMap.TexelWorldSize() * 1.5f;
+        params.debugView = (m_renderView == 5) ? 1 : (m_renderView == 6) ? 2 : 0;
 
         glDisable(GL_DEPTH_TEST);
         m_deferredLighting.Apply(m_gbuffer, params);

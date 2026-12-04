@@ -4,6 +4,7 @@
 #include "Framebuffer.h"
 #include "Gbuffer.h"
 #include "DeferredLighting.h"
+#include "ShadowMap.h"
 #include "Game.h"
 #include "Window.h"
 
@@ -27,6 +28,7 @@ private:
     Window m_window;
     Framebuffer m_sceneTarget;
     Gbuffer m_gbuffer;
+    ShadowMap m_shadowMap;
     DeferredLighting m_deferredLighting;
     Bloom m_bloom;
     Game m_game;

@@ -48,6 +48,9 @@
     <ClCompile Include="src\DeferredLighting.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ShadowMap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Game.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -104,6 +107,9 @@
     <ClInclude Include="src\DeferredLighting.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\ShadowMap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Game.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -158,6 +164,9 @@
       <Filter>Shaders</Filter>
     </None>
     <None Include="assets\shaders\lighting.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\shadow_depth.frag">
       <Filter>Shaders</Filter>
     </None>
     <None Include="assets\shaders\hud.frag">

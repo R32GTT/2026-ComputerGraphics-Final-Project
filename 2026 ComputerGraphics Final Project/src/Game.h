@@ -62,6 +62,7 @@ public:
         int width,
         int height);
     void RenderScene(int width, int height);
+    void RenderShadowCasters(const glm::mat4& lightViewProjection);
     void RenderGeometry(int width, int height); 
     void RenderForward(int width, int height); 
     void RenderHud(int width, int height, bool paused);
@@ -128,6 +129,7 @@ private:
     Terrain m_terrain;
     Shader m_modelShader;
     Shader m_gbufferShader;
+    Shader m_shadowShader;
     Mesh m_unitCube;
     ParticleSystem m_particles;
     Hud m_hud;

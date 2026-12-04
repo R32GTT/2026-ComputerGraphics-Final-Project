@@ -365,3 +365,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Prebuilt Assimp runtime/lib required for build (ignore [Bb]in/, x64/)
+!/2026 ComputerGraphics Final Project/third_party/assimp/bin/
+!/2026 ComputerGraphics Final Project/third_party/assimp/bin/**
+!/2026 ComputerGraphics Final Project/third_party/assimp/lib/
+!/2026 ComputerGraphics Final Project/third_party/assimp/lib/**

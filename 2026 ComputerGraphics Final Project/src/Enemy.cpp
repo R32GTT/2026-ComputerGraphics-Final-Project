@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <utility>
 
 namespace
 {
@@ -57,6 +58,11 @@ void Enemy::Spawn(
     std::uniform_real_distribution<float> phase(0.0f, Math::TwoPi);
     m_stealthPhase = phase(random);
     m_scalePhase = phase(random);
+}
+
+void Enemy::SetModel(std::shared_ptr<const Model> model)
+{
+    m_visual.SetModel(std::move(model));
 }
 
 void Enemy::SetStealth(bool stealth, float phaseOffset)

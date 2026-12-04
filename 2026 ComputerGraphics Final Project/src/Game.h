@@ -6,12 +6,14 @@
 #include "FlightModel.h"
 #include "Hud.h"
 #include "Mesh.h"
+#include "Model.h"
 #include "ParticleSystem.h"
 #include "Shader.h"
 #include "Terrain.h"
 
 #include <glm/glm.hpp>
 
+#include <memory>
 #include <random>
 #include <string>
 #include <vector>
@@ -122,6 +124,9 @@ private:
     ParticleSystem m_particles;
     Hud m_hud;
     Camera m_camera;
+    ModelLibrary m_models;
+    std::shared_ptr<const Model> m_playerModel;
+    std::shared_ptr<const Model> m_enemyModel;
 
     Player m_player;
     std::vector<Enemy> m_enemies;

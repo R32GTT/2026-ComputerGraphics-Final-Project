@@ -5,6 +5,7 @@
 #include "Mesh.h"
 #include "Shader.h"
 
+#include <memory>
 #include <string>
 
 struct EnemyContext
@@ -21,6 +22,7 @@ class Enemy
 {
 public:
     void Spawn(int id, bool advanced, const glm::vec3& position, const glm::vec3& initialDirection);
+    void SetModel(std::shared_ptr<const Model> model);
     void SetStealth(bool stealth, float phaseOffset);
     void SetScalePulse(float baseScale, bool pulse, float phaseOffset);
 

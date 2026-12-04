@@ -44,7 +44,12 @@ void Game::Initialize(int width, int height)
     m_terrain.Initialize();
     m_particles.Initialize();
     m_hud.Initialize();
+
+    m_playerModel = m_models.Load("models/su27/su27b.fbx");
+    m_enemyModel = m_playerModel;
+
     m_player.visual.ConfigurePlayer();
+    m_player.visual.SetModel(m_playerModel);
 
     Reset();
     UpdateCamera(1.0f / 60.0f, width, height);
@@ -113,6 +118,7 @@ void Game::SpawnInitialEnemies()
 
         Enemy enemy;
         enemy.Spawn(id, advanced, position, direction);
+        enemy.SetModel(m_enemyModel);
         if ((id % 3) == 0)
         {
             enemy.SetStealth(true, static_cast<float>(id) * 1.7f);
@@ -150,6 +156,7 @@ void Game::SpawnEnemy()
 
     Enemy enemy;
     enemy.Spawn(id, advanced, position, direction);
+    enemy.SetModel(m_enemyModel);
     if ((id % 3) == 0)
     {
         enemy.SetStealth(true, phaseDistribution(m_random));

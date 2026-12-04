@@ -5,6 +5,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <utility>
 
 void AircraftVisual::ConfigurePlayer()
 {
@@ -22,6 +23,29 @@ void AircraftVisual::ConfigureEnemy()
         glm::vec3(0.55f, 0.15f, 0.10f),
         glm::vec3(0.12f, 0.04f, 0.035f),
         glm::vec3(5.0f, 1.5f, 0.45f));
+}
+
+void AircraftVisual::SetModel(std::shared_ptr<const Model> model)
+{
+    m_model = std::move(model);
+    m_modelInstance.reset();
+
+    if (!m_model)
+    {
+        m_modelTransform = glm::mat4(1.0f);
+        return;
+    }
+
+    m_modelInstance = std::make_unique<ModelInstance>(m_model);
+
+    const ModelBounds& bounds = m_model->Bounds();
+    const glm::vec3 center = (bounds.min + bounds.max) * 0.5f;
+    const float length = std::max(bounds.max.z - bounds.min.z, 0.001f);
+    const float scale = 14.0f / length;
+
+    m_modelTransform =
+        glm::scale(glm::mat4(1.0f), glm::vec3(scale)) *
+        glm::translate(glm::mat4(1.0f), -center);
 }
 
 void AircraftVisual::BuildParts(
@@ -173,6 +197,20 @@ void AircraftVisual::Draw(
     bool cockpitView) const
 {
     const float clampedAlpha = std::clamp(alpha, 0.0f, 1.0f);
+
+    shader.SetBool("uHasAlbedo", false);
+
+    if (m_modelInstance && !cockpitView)
+    {
+        shader.SetFloat("uSpecularStrength", 0.38f);
+        m_modelInstance->Draw(
+            shader,
+            aircraftTransform * m_modelTransform,
+            clampedAlpha,
+            m_modelTint);
+        shader.SetBool("uHasAlbedo", false);
+        return;
+    }
 
     shader.SetFloat("uSpecularStrength", 0.38f);
 

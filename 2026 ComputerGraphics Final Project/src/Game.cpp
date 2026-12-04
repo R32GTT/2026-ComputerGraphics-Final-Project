@@ -247,6 +247,38 @@ void Game::Update(
         AddMessage(buffer, 2.0f);
     }
 
+    //적의 스케일 값 조절
+    const bool scaleDown = input.WasKeyPressed(GLFW_KEY_3);
+    const bool scaleUp = input.WasKeyPressed(GLFW_KEY_4);
+
+    if (scaleDown || scaleUp)
+    {
+        if (scaleDown)
+            m_enemyScale -= 0.25f;
+
+        if (scaleUp)
+            m_enemyScale += 0.25f;
+
+        m_enemyScale = std::clamp(m_enemyScale, 0.5f, 3.0f);
+
+        m_manualScaleEnabled = true;
+
+        for (Enemy& enemy : m_enemies)
+        {
+            if (enemy.IsAlive())
+            {
+                enemy.SetScalePulse(m_enemyScale, false, 0.0f);
+            }
+        }
+
+        char buffer[64];
+
+        std::snprintf(buffer, sizeof(buffer), "ENEMY SCALE : %.2f", m_enemyScale);
+
+        AddMessage(buffer, 2.0f);
+    }
+
+
 
     if (mouseControl)
     {

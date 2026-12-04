@@ -1579,6 +1579,8 @@ void Game::DrawHelpOverlay(float uiScale)
         "G          LANDING GEAR",
         "R          RESTART SORTIE",
         "ESC        PAUSE",
+        "1/2        Enemy alpha down/up",
+        "3/4        Enemy scale down/up",
     };
 
     for (const char* line : lines)

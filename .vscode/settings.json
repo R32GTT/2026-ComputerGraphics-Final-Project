@@ -1,0 +1,11 @@
+{
+    // 이 프로젝트는 CMake가 아니라 MSBuild(.vcxproj)로 빌드한다.
+    // include/glm 안의 CMakeLists.txt를 CMake Tools가 잡지 않도록 비활성화.
+    "cmake.configureOnOpen": false,
+    "cmake.ignoreCMakeListsMissing": true,
+    "cmake.automaticReconfigure": false,
+    "files.associations": {
+        "*.vert": "glsl",
+        "*.frag": "glsl"
+    }
+}

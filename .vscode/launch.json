@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug x64 (MSVC)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/2026 ComputerGraphics Final Project/x64/Debug/2026 ComputerGraphics Final Project.exe",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}/2026 ComputerGraphics Final Project",
+            "environment": [
+                {
+                    "name": "PATH",
+                    "value": "${workspaceFolder}\\2026 ComputerGraphics Final Project\\Dependencies\\lib-vc2026;${workspaceFolder}\\2026 ComputerGraphics Final Project\\Dependencies;${env:PATH}"
+                }
+            ],
+            "console": "integratedTerminal",
+            "preLaunchTask": "Build Debug x64"
+        }
+    ]
+}

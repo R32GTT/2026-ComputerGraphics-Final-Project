@@ -37,6 +37,9 @@ struct Missile
     glm::vec3 velocity{0.0f};
     float speed = 250.0f;
     float life = 8.0f;
+    float guidanceDelay = 0.7f;
+    float guidanceTime = 3.0f;
+    float fuseTimer = -1.0f;
     float trailTimer = 0.0f;
     int targetId = -1;
     bool alive = true;

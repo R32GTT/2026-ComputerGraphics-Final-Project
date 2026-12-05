@@ -581,21 +581,57 @@ void Game::UpdateMissiles(float deltaTime)
             }
         }
 
+        missile.guidanceDelay = std::max(0.0f, missile.guidanceDelay - deltaTime);
+
         glm::vec3 direction = NormalizeOr(missile.velocity, glm::vec3(0.0f, 0.0f, -1.0f));
-        if (target != nullptr)
+        if (target == nullptr)
         {
-            const glm::vec3 predicted = target->Position() +
-                target->Forward() * target->Speed() * 0.22f;
-            const glm::vec3 desired = NormalizeOr(
-                predicted - missile.position,
-                direction);
-            direction = Math::MoveTowards(direction, desired, 3.6f * deltaTime);
+            if (missile.fuseTimer < 0.0f)
+            {
+                missile.fuseTimer = 0.6f;
+            }
+        }
+        else
+        {
             missile.speed = std::min(650.0f, missile.speed + 220.0f * deltaTime);
+            if (missile.guidanceDelay <= 0.0f && missile.guidanceTime > 0.0f)
+            {
+                const glm::vec3 predicted = target->Position() +
+                    target->Forward() * target->Speed() * 0.22f;
+                const glm::vec3 desired = NormalizeOr(
+                    predicted - missile.position,
+                    direction);
+                if (glm::dot(direction, desired) < 0.55f)
+                {
+                    missile.targetId = -1;
+                    missile.fuseTimer = 0.5f;
+                }
+                else
+                {
+                    direction = Math::MoveTowards(direction, desired, 1.4f * deltaTime);
+                    missile.guidanceTime -= deltaTime;
+                    if (missile.guidanceTime <= 0.0f)
+                    {
+                        missile.fuseTimer = 0.5f;
+                    }
+                }
+            }
             missile.velocity = direction * missile.speed;
         }
 
         missile.previousPosition = missile.position;
         missile.position += missile.velocity * deltaTime;
+
+        if (missile.fuseTimer >= 0.0f)
+        {
+            missile.fuseTimer -= deltaTime;
+            if (missile.fuseTimer <= 0.0f)
+            {
+                m_particles.SpawnExplosion(missile.position, 1.0f);
+                missile.alive = false;
+                continue;
+            }
+        }
 
         missile.trailTimer -= deltaTime;
         if (missile.trailTimer <= 0.0f)
@@ -727,6 +763,9 @@ void Game::FireMissile()
     missile.velocity = forward * 200.0f + m_player.flight.velocity;
     missile.speed = glm::length(missile.velocity);
     missile.life = 8.0f;
+    missile.guidanceDelay = 0.3f;
+    missile.guidanceTime = 3.0f;
+    missile.fuseTimer = -1.0f;
     missile.targetId = target->Id();
     missile.trailTimer = 0.0f;
     m_missiles.push_back(missile);

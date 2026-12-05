@@ -88,6 +88,7 @@ void App::Initialize()
     m_sceneTarget.Create(width, height, true);
     m_gbuffer.Create(width, height);
     m_shadowMap.Create(2048);
+    m_ssao.Initialize(width, height);
     m_bloom.Initialize(width, height);
     m_deferredLighting.Initialize();
     m_bloom.SetThreshold(1.0f);
@@ -137,9 +138,9 @@ void App::Update(float deltaTime)
 {
     Input& input = m_window.GetInput();
 
-    const int viewKeys[7] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6, GLFW_KEY_F7 };
-    const char* viewNames[7] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive", "Material", "Shadow" };
-    for (int i = 0; i < 7; ++i)
+    const int viewKeys[8] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6, GLFW_KEY_F7, GLFW_KEY_F8 };
+    const char* viewNames[8] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive", "Material", "Shadow", "AO" };
+    for (int i = 0; i < 8; ++i)
     {
         if (input.WasKeyPressed(viewKeys[i]))
         {
@@ -189,6 +190,7 @@ void App::Render()
 
     m_sceneTarget.EnsureSize(width, height);
     m_gbuffer.EnsureSize(width, height);
+    m_ssao.Resize(width, height);
     m_bloom.Resize(width, height);
 
     m_sceneTarget.Bind();
@@ -214,10 +216,13 @@ void App::Render()
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         m_game.RenderGeometry(width, height);
+        const Camera& camera = m_game.GetCamera();
+        m_ssao.Compute(m_gbuffer, camera.View(), camera.Projection());
+
 
         m_sceneTarget.Bind();
         
-    if (m_renderView == 1 || m_renderView == 5 || m_renderView == 6)
+    if (m_renderView == 1 || m_renderView == 5 || m_renderView == 6 || m_renderView == 7)
     {
         const Camera& camera = m_game.GetCamera();
         LightingParams params;
@@ -229,7 +234,8 @@ void App::Render()
         params.lightViewProjection = m_shadowMap.LightViewProjection();
         params.shadowTexture = m_shadowMap.DepthTexture();
         params.shadowNormalOffset = m_shadowMap.TexelWorldSize() * 1.5f;
-        params.debugView = (m_renderView == 5) ? 1 : (m_renderView == 6) ? 2 : 0;
+        params.aoTexture = m_ssao.AoTexture();
+        params.debugView = (m_renderView == 5) ? 1 : (m_renderView == 6) ? 2 : (m_renderView == 7) ? 3 : 0;
 
         glDisable(GL_DEPTH_TEST);
         m_deferredLighting.Apply(m_gbuffer, params);

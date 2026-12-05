@@ -7,6 +7,7 @@ uniform sampler2D gNormal;
 uniform sampler2D gEmissive;
 uniform sampler2D gDepth; 
 uniform sampler2D gShadowMap;
+uniform sampler2D gAo;
 
 uniform mat4 uInverseViewProjection;
 uniform mat4 uLightViewProjection;
@@ -103,6 +104,8 @@ void main()
         return;
     }
 
+    if (uDebugView == 3) { FragColor = vec4(vec3(texture(gAo, vTexCoord).r), 1.0); return; }
+
     vec3 color = baseColor + emissive;
     if (useLighting)
     {
@@ -146,7 +149,8 @@ void main()
 
         vec3 Fa  = FresnelSchlickRoughness(NdotV, F0, roughness);
         vec3 kDa = (vec3(1.0) - Fa) * (1.0 - metallic);
-        vec3 ambient = kDa * baseColor * irradiance + Fa * envColor * (1.0 - roughness);
+        float ao = texture(gAo, vTexCoord).r;
+        vec3 ambient = (kDa * baseColor * irradiance + Fa * envColor * (1.0 - roughness)) * ao;
 
         color = direct + ambient + emissive;
     }

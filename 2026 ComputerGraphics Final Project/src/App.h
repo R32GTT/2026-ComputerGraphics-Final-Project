@@ -3,8 +3,9 @@
 #include "Bloom.h"
 #include "Framebuffer.h"
 #include "Gbuffer.h"
-#include "DeferredLighting.h"
 #include "ShadowMap.h"
+#include "DeferredLighting.h"
+#include "Ssao.h"
 #include "Game.h"
 #include "Window.h"
 
@@ -30,6 +31,7 @@ private:
     Gbuffer m_gbuffer;
     ShadowMap m_shadowMap;
     DeferredLighting m_deferredLighting;
+    Ssao m_ssao;
     Bloom m_bloom;
     Game m_game;
 

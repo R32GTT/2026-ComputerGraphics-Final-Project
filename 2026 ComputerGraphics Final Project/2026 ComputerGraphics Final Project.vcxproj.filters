@@ -51,6 +51,9 @@
     <ClCompile Include="src\ShadowMap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\Ssao.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Game.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -110,6 +113,9 @@
     <ClInclude Include="src\ShadowMap.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Ssao.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Game.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -167,6 +173,12 @@
       <Filter>Shaders</Filter>
     </None>
     <None Include="assets\shaders\shadow_depth.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\ssao.frag">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="assets\shaders\ssao_blur.frag">
       <Filter>Shaders</Filter>
     </None>
     <None Include="assets\shaders\hud.frag">

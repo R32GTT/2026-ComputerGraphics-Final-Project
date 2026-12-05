@@ -185,6 +185,7 @@ copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
     <ClCompile Include="src\Gbuffer.cpp" />
     <ClCompile Include="src\DeferredLighting.cpp" />
     <ClCompile Include="src\ShadowMap.cpp" />
+    <ClCompile Include="src\Ssao.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\Hud.cpp" />
     <ClCompile Include="src\Input.cpp" />
@@ -206,6 +207,7 @@ copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
     <ClInclude Include="src\Gbuffer.h" />
     <ClInclude Include="src\DeferredLighting.h" />
     <ClInclude Include="src\ShadowMap.h" />
+    <ClInclude Include="src\Ssao.h" />
     <ClInclude Include="src\Game.h" />
     <ClInclude Include="src\GL.h" />
     <ClInclude Include="src\Hud.h" />
@@ -227,6 +229,8 @@ copy /Y "$(ProjectDir)Dependencies\glew32.dll" "$(OutDir)" &gt;nul</Command>
     <None Include="assets\shaders\gbuffer.frag" />
     <None Include="assets\shaders\lighting.frag" />
     <None Include="assets\shaders\shadow_depth.frag" />
+    <None Include="assets\shaders\ssao.frag" />
+    <None Include="assets\shaders\ssao_blur.frag" />
     <None Include="assets\shaders\hud.frag" />
     <None Include="assets\shaders\hud.vert" />
     <None Include="assets\shaders\particle.frag" />

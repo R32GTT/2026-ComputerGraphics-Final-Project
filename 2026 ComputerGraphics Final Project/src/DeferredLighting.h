@@ -11,6 +11,7 @@ struct LightingParams
     glm::vec3 lightDirection{0.0f, 1.0f, 0.0f};
     glm::vec3 fogColor{0.0f};
     GLuint shadowTexture = 0;
+    GLuint aoTexture = 0;
     float shadowNormalOffset = 0.0f;
     float fogDensity = 0.0f;
     float sunIntensity = 3.0f;

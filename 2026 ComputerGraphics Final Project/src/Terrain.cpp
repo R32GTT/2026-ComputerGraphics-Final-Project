@@ -127,10 +127,14 @@ void Terrain::Draw(Shader& shader) const
     shader.SetBool("uUseLighting", true);
     shader.SetFloat("uSpecularStrength", 0.06f);
     shader.SetVec3("uBaseColor", glm::vec3(1.0f));
+    shader.SetFloat("uMetallic", 0.0f);
+    shader.SetFloat("uRoughness", 0.9f);
     m_terrain.Draw();
 
     shader.SetFloat("uSpecularStrength", 0.65f);
     shader.SetVec3("uBaseColor", glm::vec3(1.0f));
+    shader.SetFloat("uMetallic", 0.0f);
+    shader.SetFloat("uRoughness", 0.08f);
     m_water.Draw();
 }
 

@@ -69,8 +69,16 @@ public:
         int width,
         int height);
     void RenderScene(int width, int height);
+    void RenderShadowCasters(const glm::mat4& lightViewProjection);
+    void RenderGeometry(int width, int height); 
+    void RenderForward(int width, int height);
+    void RenderSky();
     void RenderHud(int width, int height, bool paused);
     void Reset();
+    glm::vec3 LightDirection() const;
+    glm::vec3 FogColor() const;
+    float FogDensity() const; 
+    const Camera& GetCamera() const { return m_camera; } 
 
 private:
 
@@ -110,6 +118,8 @@ private:
     void ValidateTarget();
     Enemy* FindTarget();
     const Enemy* FindTarget() const;
+    
+    void SetupForwardShader();
 
     void EmitEngineParticles(
         const glm::mat4& transform,
@@ -118,10 +128,11 @@ private:
         float scale,
         float deltaTime);
     void EmitPlayerEffects(float deltaTime);
-    void DrawProjectiles();
+    void DrawProjectiles(Shader& shader);
 
     void DrawPlayer(Shader& shader);
-    void DrawEnemies(Shader& shader);
+    void DrawOpaqueEnemies(Shader& shader);
+    void DrawTransparentEnemies(Shader& shader);
     void DrawWorld(Shader& shader);
 
     void DrawTargetBoxes(const glm::vec2& screenCenter, float uiScale);
@@ -141,6 +152,8 @@ private:
 
     Terrain m_terrain;
     Shader m_modelShader;
+    Shader m_gbufferShader;
+    Shader m_shadowShader;
     Mesh m_unitCube;
     ParticleSystem m_particles;
     Hud m_hud;

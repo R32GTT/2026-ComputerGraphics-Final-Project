@@ -15,6 +15,8 @@
 namespace
 {
     const glm::vec3 kFogColor(0.018f, 0.055f, 0.12f);
+    const glm::vec3 kLightDirection = glm::normalize(glm::vec3(0.35f, 0.82f, 0.42f));
+    constexpr float kOpaqueAlphaThreshold = 0.995f;
     constexpr float kFogDensity = 0.00011f;
     constexpr float kPlayerCollisionRadius = 7.0f;
     constexpr float kTerrainCollisionHeight = 5.0f;
@@ -39,6 +41,12 @@ void Game::Initialize(int width, int height)
     m_modelShader.LoadFromFiles(
         Assets::Get("shaders/basic.vert").string(),
         Assets::Get("shaders/basic.frag").string());
+    m_gbufferShader.LoadFromFiles(
+        Assets::Get("shaders/basic.vert").string(),
+        Assets::Get("shaders/gbuffer.frag").string());
+    m_shadowShader.LoadFromFiles(
+        Assets::Get("shaders/basic.vert").string(),
+        Assets::Get("shaders/shadow_depth.frag").string());
 
     m_skybox.Initialize();
     m_unitCube = Mesh::CreateCube(1.0f);
@@ -1072,20 +1080,49 @@ void Game::EmitPlayerEffects(float deltaTime)
     (void)up;
 }
 
-void Game::RenderScene(int width, int height)
+glm::vec3 Game::LightDirection() const { return kLightDirection; }
+glm::vec3 Game::FogColor() const { return kFogColor; }
+float Game::FogDensity() const { return kFogDensity; }
+
+void Game::SetupForwardShader()
+{
+    Shader& shader = m_modelShader;
+
+    shader.Bind();
+    shader.SetMat4("uViewProjection", m_camera.ViewProjection());
+    shader.SetVec3("uCameraPosition", m_camera.Position());
+    shader.SetVec3("uLightDirection", kLightDirection);
+    shader.SetVec3("uFogColor", kFogColor);
+    shader.SetFloat("uFogDensity", kFogDensity);
+}
+
+void Game::RenderShadowCasters(const glm::mat4& lightViewProjection)
+{
+    Shader& shader = m_shadowShader;
+    shader.Bind();
+    shader.SetMat4("uViewProjection", lightViewProjection);
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glDisable(GL_CULL_FACE);
+
+    DrawWorld(shader);
+    DrawPlayer(shader);
+    DrawOpaqueEnemies(shader);
+
+    glEnable(GL_CULL_FACE);
+    Shader::Unbind();
+}
+
+void Game::RenderGeometry(int width, int height)
 {
     m_hudWidth = width;
     m_hudHeight = height;
 
-    m_skybox.Render(m_camera.Projection(), m_camera.View());
-
-    Shader& shader = m_modelShader;
+    Shader& shader = m_gbufferShader;
     shader.Bind();
     shader.SetMat4("uViewProjection", m_camera.ViewProjection());
-    shader.SetVec3("uCameraPosition", m_camera.Position());
-    shader.SetVec3("uLightDirection", glm::normalize(glm::vec3(0.35f, 0.82f, 0.42f)));
-    shader.SetVec3("uFogColor", kFogColor);
-    shader.SetFloat("uFogDensity", kFogDensity);
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
@@ -1094,8 +1131,47 @@ void Game::RenderScene(int width, int height)
 
     DrawWorld(shader);
     DrawPlayer(shader);
-    DrawEnemies(shader);
-    DrawProjectiles();
+    DrawOpaqueEnemies(shader);
+    DrawProjectiles(shader);
+
+    Shader::Unbind();
+}
+
+void Game::RenderSky()
+{
+    // 깊이를 쓰지 않으므로, 이후에 그리는 지오메트리/라이팅이 하늘을 덮어쓴다.
+    m_skybox.Render(m_camera.Projection(), m_camera.View());
+}
+
+void Game::RenderForward(int width, int height)
+{
+    SetupForwardShader();
+    glEnable(GL_DEPTH_TEST);
+    DrawTransparentEnemies(m_modelShader);
+    m_particles.Render(m_camera.ViewProjection(), m_hudHeight > 0 ? m_hudHeight : height);
+    Shader::Unbind();
+}
+
+void Game::RenderScene(int width, int height)
+{
+    m_hudWidth = width;
+    m_hudHeight = height;
+
+    RenderSky();
+
+    SetupForwardShader();
+    Shader& shader = m_modelShader;
+
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+
+    DrawWorld(shader);
+    DrawPlayer(shader);
+    DrawOpaqueEnemies(shader);
+    DrawTransparentEnemies(shader);
+    DrawProjectiles(shader);
 
     m_particles.Render(m_camera.ViewProjection(), m_hudHeight > 0 ? m_hudHeight : height);
 
@@ -1122,33 +1198,29 @@ void Game::DrawPlayer(Shader& shader)
     m_player.visual.Draw(shader, m_unitCube, transform, 1.0f, m_cameraRig.IsCockpit());
 }
 
-void Game::DrawEnemies(Shader& shader)
+void Game::DrawOpaqueEnemies(Shader& shader)
 {
-    std::vector<const Enemy*> opaque;
+    for (const Enemy& enemy : m_enemies)
+    {
+        if (!enemy.IsAlive() || enemy.Alpha() < kOpaqueAlphaThreshold)
+        {
+            continue;
+        }
+        enemy.Draw(shader, m_unitCube, false, enemy.Id() == m_targetId);
+    }
+}
+
+void Game::DrawTransparentEnemies(Shader& shader)
+{
     std::vector<const Enemy*> transparent;
-    opaque.reserve(m_enemies.size());
     transparent.reserve(m_enemies.size());
 
     for (const Enemy& enemy : m_enemies)
     {
-        if (!enemy.IsAlive())
-        {
-            continue;
-        }
-
-        if (enemy.Alpha() >= 0.995f)
-        {
-            opaque.push_back(&enemy);
-        }
-        else
+        if (enemy.IsAlive() && enemy.Alpha() < kOpaqueAlphaThreshold)
         {
             transparent.push_back(&enemy);
         }
-    }
-
-    for (const Enemy* enemy : opaque)
-    {
-        enemy->Draw(shader, m_unitCube, false, enemy->Id() == m_targetId);
     }
 
     if (transparent.empty())
@@ -1178,12 +1250,12 @@ void Game::DrawEnemies(Shader& shader)
     glDisable(GL_BLEND);
 }
 
-void Game::DrawProjectiles()
+void Game::DrawProjectiles(Shader& shader)
 {
-    Shader& shader = m_modelShader;
-
     shader.SetBool("uUseLighting", false);
     shader.SetFloat("uSpecularStrength", 0.0f);
+    shader.SetFloat("uMetallic", 0.0f);
+    shader.SetFloat("uRoughness", 1.0f);
     shader.SetFloat("uAlpha", 1.0f);
 
     for (const Bullet& bullet : m_bullets)

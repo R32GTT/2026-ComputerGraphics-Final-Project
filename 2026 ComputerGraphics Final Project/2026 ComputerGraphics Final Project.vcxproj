@@ -186,6 +186,10 @@ copy /Y "$(ProjectDir)third_party\assimp\bin\x64\assimp-vc145-mt.dll" "$(OutDir)
     <ClCompile Include="src\Enemy.cpp" />
     <ClCompile Include="src\FlightModel.cpp" />
     <ClCompile Include="src\Framebuffer.cpp" />
+    <ClCompile Include="src\Gbuffer.cpp" />
+    <ClCompile Include="src\DeferredLighting.cpp" />
+    <ClCompile Include="src\ShadowMap.cpp" />
+    <ClCompile Include="src\Ssao.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\Hud.cpp" />
     <ClCompile Include="src\Input.cpp" />
@@ -209,6 +213,10 @@ copy /Y "$(ProjectDir)third_party\assimp\bin\x64\assimp-vc145-mt.dll" "$(OutDir)
     <ClInclude Include="src\Enemy.h" />
     <ClInclude Include="src\FlightModel.h" />
     <ClInclude Include="src\Framebuffer.h" />
+    <ClInclude Include="src\Gbuffer.h" />
+    <ClInclude Include="src\DeferredLighting.h" />
+    <ClInclude Include="src\ShadowMap.h" />
+    <ClInclude Include="src\Ssao.h" />
     <ClInclude Include="src\Game.h" />
     <ClInclude Include="src\GL.h" />
     <ClInclude Include="src\Hud.h" />
@@ -230,6 +238,11 @@ copy /Y "$(ProjectDir)third_party\assimp\bin\x64\assimp-vc145-mt.dll" "$(OutDir)
     <None Include="assets\shaders\bloom_bright.frag" />
     <None Include="assets\shaders\composite.frag" />
     <None Include="assets\shaders\fullscreen.vert" />
+    <None Include="assets\shaders\gbuffer.frag" />
+    <None Include="assets\shaders\lighting.frag" />
+    <None Include="assets\shaders\shadow_depth.frag" />
+    <None Include="assets\shaders\ssao.frag" />
+    <None Include="assets\shaders\ssao_blur.frag" />
     <None Include="assets\shaders\hud.frag" />
     <None Include="assets\shaders\hud.vert" />
     <None Include="assets\shaders\particle.frag" />

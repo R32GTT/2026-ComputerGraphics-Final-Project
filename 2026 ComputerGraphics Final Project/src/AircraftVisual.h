@@ -34,6 +34,8 @@ struct AircraftPart
     float hingeAngle = 0.0f;
     float maxHingeAngle = 0.35f;
     float controlSign = 1.0f;
+    float metallic = 0.0f;
+    float roughness = 0.5f;
     bool hideInCockpit = true;
     bool cockpitOnly = false;
     bool unlit = false;

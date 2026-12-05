@@ -1,0 +1,27 @@
+{
+    "configurations": [
+        {
+            "name": "MSVC Debug x64",
+            "includePath": [
+                "${workspaceFolder}/2026 ComputerGraphics Final Project/include",
+                "${workspaceFolder}/2026 ComputerGraphics Final Project/src",
+                "${workspaceFolder}/2026 ComputerGraphics Final Project"
+            ],
+            "defines": [
+                "WIN32_LEAN_AND_MEAN",
+                "NOMINMAX",
+                "_CRT_SECURE_NO_WARNINGS",
+                "GLFW_DLL",
+                "_DEBUG",
+                "_CONSOLE",
+                "UNICODE",
+                "_UNICODE"
+            ],
+            "cStandard": "c17",
+            "cppStandard": "c++23",
+            "intelliSenseMode": "windows-msvc-x64",
+            "compilerArgs": [ "/utf-8" ]
+        }
+    ],
+    "version": 4
+}

@@ -49,7 +49,6 @@ App::~App() = default;
 void App::Initialize()
 {
     m_window.Create(1280, 720, "Ace Combat Prototype");
-
     glewExperimental = GL_TRUE;
     const GLenum glewStatus = glewInit();
     if (glewStatus != GLEW_OK)
@@ -87,7 +86,11 @@ void App::Initialize()
     const int width = m_window.FramebufferWidth();
     const int height = m_window.FramebufferHeight();
     m_sceneTarget.Create(width, height, true);
+    m_gbuffer.Create(width, height);
+    m_shadowMap.Create(2048);
+    m_ssao.Initialize(width, height);
     m_bloom.Initialize(width, height);
+    m_deferredLighting.Initialize();
     m_bloom.SetThreshold(1.0f);
     m_bloom.SetStrength(0.9f);
     m_bloom.SetExposure(1.0f);
@@ -135,6 +138,17 @@ void App::Update(float deltaTime)
 {
     Input& input = m_window.GetInput();
 
+    const int viewKeys[8] = { GLFW_KEY_F1, GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5, GLFW_KEY_F6, GLFW_KEY_F7, GLFW_KEY_F8 };
+    const char* viewNames[8] = { "Forward", "Deferred", "Albedo", "Normal", "Emissive", "Material", "Shadow", "AO" };
+    for (int i = 0; i < 8; ++i)
+    {
+        if (input.WasKeyPressed(viewKeys[i]))
+        {
+            m_renderView = i;
+            std::cout << "[Render] View: " << viewNames[i] << '\n';
+        }
+    }
+
     if (input.WasKeyPressed(GLFW_KEY_ESCAPE))
     {
         m_paused = !m_paused;
@@ -175,6 +189,8 @@ void App::Render()
     }
 
     m_sceneTarget.EnsureSize(width, height);
+    m_gbuffer.EnsureSize(width, height);
+    m_ssao.Resize(width, height);
     m_bloom.Resize(width, height);
 
     m_sceneTarget.Bind();
@@ -184,7 +200,61 @@ void App::Render()
     glClearColor(kClearColor[0], kClearColor[1], kClearColor[2], 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    m_game.RenderScene(width, height);
+    if (m_renderView == 0)
+    {
+        m_game.RenderScene(width, height);
+    }
+    else
+    {
+        m_shadowMap.UpdateMatrix(m_game.GetCamera().Position(), m_game.LightDirection());
+        m_shadowMap.Bind();
+        glViewport(0, 0, m_shadowMap.Size(), m_shadowMap.Size());
+        glClear(GL_DEPTH_BUFFER_BIT);
+        m_game.RenderShadowCasters(m_shadowMap.LightViewProjection());
+        glViewport(0, 0, width, height);
+        m_gbuffer.Bind();
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        m_game.RenderGeometry(width, height);
+        const Camera& camera = m_game.GetCamera();
+        m_ssao.Compute(m_gbuffer, camera.View(), camera.Projection());
+
+
+        m_sceneTarget.Bind();
+        m_game.RenderSky();   // 하늘 먼저, 라이팅 패스는 하늘 픽셀(depth 1)을 discard
+
+    if (m_renderView == 1 || m_renderView == 5 || m_renderView == 6 || m_renderView == 7)
+    {
+        const Camera& camera = m_game.GetCamera();
+        LightingParams params;
+        params.inverseViewProjection = glm::inverse(camera.ViewProjection());
+        params.cameraPosition = camera.Position();
+        params.lightDirection = m_game.LightDirection();
+        params.fogColor = m_game.FogColor();
+        params.fogDensity = m_game.FogDensity();
+        params.lightViewProjection = m_shadowMap.LightViewProjection();
+        params.shadowTexture = m_shadowMap.DepthTexture();
+        params.shadowNormalOffset = m_shadowMap.TexelWorldSize() * 1.5f;
+        params.aoTexture = m_ssao.AoTexture();
+        params.debugView = (m_renderView == 5) ? 1 : (m_renderView == 6) ? 2 : (m_renderView == 7) ? 3 : 0;
+
+        glDisable(GL_DEPTH_TEST);
+        m_deferredLighting.Apply(m_gbuffer, params);
+        glEnable(GL_DEPTH_TEST);
+
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, m_gbuffer.Handle());
+        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    }
+    else
+    {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, m_gbuffer.Handle());
+        glReadBuffer(GL_COLOR_ATTACHMENT0 + (m_renderView - 2));
+        glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    }
+    m_sceneTarget.Bind();
+
+        m_game.RenderForward(width, height);
+    }
 
     m_bloom.Apply(m_sceneTarget.ColorTexture(), width, height);
     m_game.RenderHud(width, height, m_paused);

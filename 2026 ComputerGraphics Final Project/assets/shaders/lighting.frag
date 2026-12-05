@@ -82,8 +82,8 @@ void main()
     float depth = texture(gDepth, vTexCoord).r;
     if (depth >= 1.0)
     {
-        FragColor = vec4(uFogColor, 1.0);   // 아무것도 안 그려진 픽셀은 하늘
-        return;
+        discard;   // 아무것도 안 그려진 픽셀은 먼저 그려 둔 스카이박스를 유지
+
     }
 
     vec4 albedoSample   = texture(gAlbedo, vTexCoord);

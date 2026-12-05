@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <utility>
 
 namespace
 {
@@ -40,6 +41,10 @@ void Enemy::Spawn(
     m_health = 100.0f;
     m_spawnFade = 0.0f;
     m_stealthAmount = 1.0f;
+
+    //추가(적이 생성될 때 수동 알파값 초기화를 위해서)
+    m_manualAlpha = 1.0f;
+
     m_stealth = false;
     m_stealthPhase = 0.0f;
     m_baseScale = 1.0f;
@@ -59,10 +64,28 @@ void Enemy::Spawn(
     m_scalePhase = phase(random);
 }
 
+void Enemy::SetModel(std::shared_ptr<const Model> model)
+{
+    m_visual.SetModel(std::move(model));
+}
+
 void Enemy::SetStealth(bool stealth, float phaseOffset)
 {
     m_stealth = stealth;
     m_stealthPhase = phaseOffset;
+}
+
+//SetAlpha 함수 작성
+void Enemy::SetAlpha(float alpha)
+{
+    //false 설정 이유는 기존 스텔스 효과와 
+    //제가 직접 설정한 알파값이 충돌하지 않도록 하기 위해서
+    m_stealth = false;
+
+    m_manualAlpha = std::clamp(alpha, 0.0f, 1.0f);
+
+    m_stealthAmount = m_manualAlpha;
+
 }
 
 void Enemy::SetScalePulse(float baseScale, bool pulse, float phaseOffset)
@@ -234,7 +257,8 @@ void Enemy::UpdateAlphaAndScale(float deltaTime)
     }
     else
     {
-        m_stealthAmount = 1.0f;
+        //수정된 부분
+        m_stealthAmount = m_manualAlpha;
     }
 
     const float scalePulse = 1.0f + m_scalePulse * 0.22f * std::sin(m_time * 1.2f + m_scalePhase);

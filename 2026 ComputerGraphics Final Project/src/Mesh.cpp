@@ -54,6 +54,15 @@ Mesh::Mesh(std::vector<Vertex> vertices, std::vector<std::uint32_t> indices, GLe
         sizeof(Vertex),
         reinterpret_cast<const void*>(offsetof(Vertex, color)));
 
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(
+        3,
+        2,
+        GL_FLOAT,
+        GL_FALSE,
+        sizeof(Vertex),
+        reinterpret_cast<const void*>(offsetof(Vertex, texCoord)));
+
     glBindVertexArray(0);
 }
 

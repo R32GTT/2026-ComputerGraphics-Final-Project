@@ -48,14 +48,20 @@ void Game::Initialize(int width, int height)
         Assets::Get("shaders/basic.vert").string(),
         Assets::Get("shaders/shadow_depth.frag").string());
 
+    m_skybox.Initialize();
     m_unitCube = Mesh::CreateCube(1.0f);
     m_terrain.Initialize();
     m_particles.Initialize();
     m_hud.Initialize();
+
+    m_playerModel = m_models.Load("models/su27/su27b.fbx");
+    m_enemyModel = m_playerModel;
+
     m_player.visual.ConfigurePlayer();
+    m_player.visual.SetModel(m_playerModel);
 
     Reset();
-    UpdateCamera(1.0f / 60.0f, width, height);
+    UpdateCamera(1.0f / 60.0f, width, height, false);
 }
 
 void Game::Reset()
@@ -72,9 +78,8 @@ void Game::Reset()
     m_elapsedTime = 0.0f;
     m_messageTimer = 0.0f;
     m_message.clear();
-    m_cockpitView = false;
+    m_cameraRig.Reset();
     m_helpVisible = false;
-    m_cameraInitialized = false;
     m_gunSide = 1.0f;
     m_mouseStick = glm::vec2(0.0f);
 
@@ -90,6 +95,14 @@ void Game::Reset()
     m_player.missileCooldown = 0.0f;
     m_player.missileAmmo = 8;
     m_player.visual.SetControls(0.0f, 0.0f, 0.0f, 0.65f, true, 0.016f);
+
+    //알파값 및 스케일값 초기화
+    //기존 R키를 눌러 게임을 재시작했을 때 수동 설정 상태를 초기화하기 위한 코드
+    m_enemyAlpha = 1.0f;
+    m_enemyScale = 1.0f;
+
+    m_manualAlphaEnabled = false;
+    m_manualScaleEnabled = false;
 
     SpawnInitialEnemies();
     ValidateTarget();
@@ -121,6 +134,7 @@ void Game::SpawnInitialEnemies()
 
         Enemy enemy;
         enemy.Spawn(id, advanced, position, direction);
+        enemy.SetModel(m_enemyModel);
         if ((id % 3) == 0)
         {
             enemy.SetStealth(true, static_cast<float>(id) * 1.7f);
@@ -158,6 +172,7 @@ void Game::SpawnEnemy()
 
     Enemy enemy;
     enemy.Spawn(id, advanced, position, direction);
+    enemy.SetModel(m_enemyModel);
     if ((id % 3) == 0)
     {
         enemy.SetStealth(true, phaseDistribution(m_random));
@@ -166,6 +181,20 @@ void Game::SpawnEnemy()
     {
         enemy.SetScalePulse(2.0f, true, phaseDistribution(m_random));
     }
+
+    //기존적과 새로 등장하는 적들에게 적용하기 위한 코드
+    //추가: 알파값 수동 설정 적용
+    if (m_manualAlphaEnabled)
+    {
+        enemy.SetAlpha(m_enemyAlpha);
+    }
+
+    //추가: 스케일값 수동 설정 적용
+    if (m_manualScaleEnabled)
+    {
+        enemy.SetScalePulse(m_enemyScale, false, 0.0f);
+    }
+
     m_enemies.push_back(std::move(enemy));
     m_spawnTimer = 3.0f;
     AddMessage("NEW HOSTILE CONTACT", 2.0f);
@@ -189,7 +218,7 @@ void Game::Update(
     if (input.WasKeyPressed(GLFW_KEY_R))
     {
         Reset();
-        UpdateCamera(deltaTime, width, height);
+        UpdateCamera(deltaTime, width, height, false);
         return;
     }
 
@@ -199,9 +228,8 @@ void Game::Update(
     }
     if (input.WasKeyPressed(GLFW_KEY_C))
     {
-        m_cockpitView = !m_cockpitView;
-        m_cameraInitialized = false;
-        AddMessage(m_cockpitView ? "COCKPIT VIEW" : "CHASE VIEW", 1.5f);
+        m_cameraRig.ToggleCockpit();
+        AddMessage(m_cameraRig.IsCockpit() ? "COCKPIT VIEW" : "CHASE VIEW", 1.5f);
     }
     if (input.WasKeyPressed(GLFW_KEY_G))
     {
@@ -212,6 +240,73 @@ void Game::Update(
     {
         SelectNextTarget();
     }
+
+    //알파값 감소 및 증가
+    //적의 알파값 조절
+    const bool alphaDown = input.WasKeyPressed(GLFW_KEY_1);
+
+    const bool alphaUp = input.WasKeyPressed(GLFW_KEY_2);
+
+    if (alphaDown || alphaUp)
+    {
+        if (alphaDown)
+            m_enemyAlpha -= 0.1f;
+
+        if (alphaUp)
+            m_enemyAlpha += 0.1f;
+
+        m_enemyAlpha = std::clamp(m_enemyAlpha, 0.0f, 1.0f);
+
+        m_manualAlphaEnabled = true;
+
+        for (Enemy& enemy : m_enemies)
+        {
+            if (enemy.IsAlive())
+            {
+                enemy.SetAlpha(m_enemyAlpha);
+            }
+        }
+
+        char buffer[64];
+
+        std::snprintf(buffer, sizeof(buffer), "ENEMY ALPHA : %.2f", m_enemyAlpha);
+
+        //기존에 구현된 기능을 활용하여 변경된 알파값을 화면에 2초 동안 출력하기 위한 코드
+        AddMessage(buffer, 2.0f);
+    }
+
+    //적의 스케일 값 조절
+    const bool scaleDown = input.WasKeyPressed(GLFW_KEY_3);
+    const bool scaleUp = input.WasKeyPressed(GLFW_KEY_4);
+
+    if (scaleDown || scaleUp)
+    {
+        if (scaleDown)
+            m_enemyScale -= 0.25f;
+
+        if (scaleUp)
+            m_enemyScale += 0.25f;
+
+        m_enemyScale = std::clamp(m_enemyScale, 0.5f, 3.0f);
+
+        m_manualScaleEnabled = true;
+
+        for (Enemy& enemy : m_enemies)
+        {
+            if (enemy.IsAlive())
+            {
+                enemy.SetScalePulse(m_enemyScale, false, 0.0f);
+            }
+        }
+
+        char buffer[64];
+
+        std::snprintf(buffer, sizeof(buffer), "ENEMY SCALE : %.2f", m_enemyScale);
+
+        AddMessage(buffer, 2.0f);
+    }
+
+
 
     if (mouseControl)
     {
@@ -339,7 +434,11 @@ void Game::Update(
         m_messageTimer -= deltaTime;
     }
 
-    UpdateCamera(deltaTime, width, height);
+    UpdateCamera(
+        deltaTime,
+        width,
+        height,
+        input.IsKeyDown(GLFW_KEY_LEFT_ALT));
 }
 
 void Game::UpdateEnemies(float deltaTime)
@@ -706,7 +805,6 @@ void Game::PlayerCrash()
     m_particles.SpawnExplosion(m_crashPosition, 3.0f);
     AddMessage("AIRCRAFT LOST - RESPAWNING", 3.0f);
     m_mouseStick = glm::vec2(0.0f);
-    m_cameraInitialized = false;
 }
 
 void Game::RespawnPlayer()
@@ -720,7 +818,6 @@ void Game::RespawnPlayer()
     m_player.missileCooldown = 0.0f;
     m_player.missileAmmo = 8;
     m_player.visual.SetControls(0.0f, 0.0f, 0.0f, 0.65f, true, 0.016f);
-    m_cameraInitialized = false;
     m_targetId = -1;
     ValidateTarget();
     AddMessage("AIRBORNE - WEAPONS READY", 2.0f);
@@ -839,66 +936,23 @@ const Enemy* Game::FindTarget() const
     return nullptr;
 }
 
-void Game::UpdateCamera(float deltaTime, int width, int height)
+void Game::UpdateCamera(
+    float deltaTime,
+    int width,
+    int height,
+    bool lockHeld)
 {
-    const float aspect = height > 0
-        ? static_cast<float>(width) / static_cast<float>(height)
-        : (16.0f / 9.0f);
-
-    if (!m_player.alive)
-    {
-        const glm::vec3 eye = m_crashPosition + glm::vec3(35.0f, 25.0f, 35.0f);
-        m_cameraPosition = eye;
-        m_cameraTarget = m_crashPosition;
-        m_cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
-        m_camera.SetPose(eye, m_crashPosition, m_cameraUp);
-        m_camera.SetPerspective(65.0f, aspect, 0.4f, 30000.0f);
-        return;
-    }
-
-    const glm::vec3 forward = FlightModel::Forward(m_player.flight);
-    const glm::vec3 up = FlightModel::Up(m_player.flight);
-
-    if (m_cockpitView)
-    {
-        const glm::vec3 eye = m_player.flight.position +
-            m_player.flight.orientation * glm::vec3(0.0f, 1.10f, -1.55f);
-        m_cameraPosition = eye;
-        m_cameraTarget = eye + forward * 200.0f;
-        m_cameraUp = up;
-        m_camera.SetPose(m_cameraPosition, m_cameraTarget, m_cameraUp);
-        m_camera.SetPerspective(78.0f, aspect, 0.35f, 30000.0f);
-        m_cameraInitialized = true;
-        return;
-    }
-
-    const glm::vec3 desiredEye = m_player.flight.position +
-        m_player.flight.orientation * glm::vec3(0.0f, 5.2f, 19.0f);
-    const glm::vec3 desiredTarget = m_player.flight.position +
-        forward * 32.0f +
-        up * 2.4f;
-
-    if (!m_cameraInitialized)
-    {
-        m_cameraPosition = desiredEye;
-        m_cameraTarget = desiredTarget;
-    }
-    else
-    {
-        m_cameraPosition = Math::Damp(m_cameraPosition, desiredEye, 22.0f, deltaTime);
-        m_cameraTarget = Math::Damp(m_cameraTarget, desiredTarget, 24.0f, deltaTime);
-    }
-
-    m_cameraPosition.y = std::max(
-        m_cameraPosition.y,
-        m_terrain.SurfaceHeightAt(m_cameraPosition.x, m_cameraPosition.z) + 3.0f);
-
-    glm::vec3 cameraUp = glm::mix(glm::vec3(0.0f, 1.0f, 0.0f), up, 0.30f);
-    cameraUp = NormalizeOr(cameraUp, glm::vec3(0.0f, 1.0f, 0.0f));
-    m_cameraUp = cameraUp;
-    m_camera.SetPose(m_cameraPosition, m_cameraTarget, m_cameraUp);
-    m_camera.SetPerspective(68.0f, aspect, 0.5f, 30000.0f);
-    m_cameraInitialized = true;
+    m_cameraRig.Update(
+        m_player.flight,
+        m_player.alive,
+        m_crashPosition,
+        FindTarget(),
+        lockHeld,
+        deltaTime,
+        width,
+        height,
+        m_terrain,
+        m_camera);
 }
 
 void Game::EmitEngineParticles(
@@ -1044,6 +1098,12 @@ void Game::RenderGeometry(int width, int height)
     Shader::Unbind();
 }
 
+void Game::RenderSky()
+{
+    // 깊이를 쓰지 않으므로, 이후에 그리는 지오메트리/라이팅이 하늘을 덮어쓴다.
+    m_skybox.Render(m_camera.Projection(), m_camera.View());
+}
+
 void Game::RenderForward(int width, int height)
 {
     SetupForwardShader();
@@ -1058,8 +1118,10 @@ void Game::RenderScene(int width, int height)
     m_hudWidth = width;
     m_hudHeight = height;
 
+    RenderSky();
+
     SetupForwardShader();
-    Shader& shader = m_modelShader; 
+    Shader& shader = m_modelShader;
 
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
@@ -1094,7 +1156,7 @@ void Game::DrawPlayer(Shader& shader)
         glm::mat4_cast(m_player.flight.orientation);
 
     shader.SetFloat("uAlpha", 1.0f);
-    m_player.visual.Draw(shader, m_unitCube, transform, 1.0f, m_cockpitView);
+    m_player.visual.Draw(shader, m_unitCube, transform, 1.0f, m_cameraRig.IsCockpit());
 }
 
 void Game::DrawOpaqueEnemies(Shader& shader)
@@ -1280,7 +1342,7 @@ void Game::RenderHud(int width, int height, bool paused)
     };
 
     rightAligned(height - 130.0f * s, m_player.gearDown ? "GEAR DOWN" : "GEAR UP", 1.3f * s, gearColor);
-    rightAligned(height - 116.0f * s, m_cockpitView ? "CAM COCKPIT" : "CAM CHASE", 1.3f * s, dim);
+    rightAligned(height - 116.0f * s, m_cameraRig.IsCockpit() ? "CAM COCKPIT" : "CAM CHASE", 1.3f * s, dim);
     rightAligned(height - 102.0f * s, m_helpVisible ? "H HELP ON" : "H HELP", 1.3f * s, dim);
     rightAligned(height - 70.0f * s, m_player.gunCooldown > 0.0f ? "GUN WAIT" : "GUN READY",
         1.4f * s, m_player.gunCooldown > 0.0f ? dim : white);
@@ -1556,6 +1618,8 @@ void Game::DrawHelpOverlay(float uiScale)
         "G          LANDING GEAR",
         "R          RESTART SORTIE",
         "ESC        PAUSE",
+        "1/2        Enemy alpha down/up",
+        "3/4        Enemy scale down/up",
     };
 
     for (const char* line : lines)

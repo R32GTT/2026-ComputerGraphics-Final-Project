@@ -3,6 +3,7 @@
 in vec3 vWorldPosition;
 in vec3 vNormal;
 in vec3 vColor;
+in vec2 vTexCoord;
 
 uniform vec3 uBaseColor;
 uniform vec3 uEmissive;
@@ -13,6 +14,8 @@ uniform float uFogDensity;
 uniform float uSpecularStrength;
 uniform float uAlpha;
 uniform bool uUseLighting;
+uniform sampler2D uAlbedo;
+uniform bool uHasAlbedo;
 
 out vec4 FragColor;
 
@@ -20,6 +23,10 @@ void main()
 {
     // Output is linear HDR. Tone mapping and gamma happen in the composite pass.
     vec3 baseColor = uBaseColor * vColor;
+    if (uHasAlbedo)
+    {
+        baseColor *= texture(uAlbedo, vTexCoord).rgb;
+    }
     vec3 color = baseColor + uEmissive;
 
     if (uUseLighting)

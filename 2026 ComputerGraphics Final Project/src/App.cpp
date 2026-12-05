@@ -221,7 +221,8 @@ void App::Render()
 
 
         m_sceneTarget.Bind();
-        
+        m_game.RenderSky();   // 하늘 먼저, 라이팅 패스는 하늘 픽셀(depth 1)을 discard
+
     if (m_renderView == 1 || m_renderView == 5 || m_renderView == 6 || m_renderView == 7)
     {
         const Camera& camera = m_game.GetCamera();

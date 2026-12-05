@@ -1,10 +1,12 @@
 #pragma once
 
 #include "Mesh.h"
+#include "Model.h"
 #include "Shader.h"
 
 #include <glm/glm.hpp>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -50,6 +52,9 @@ public:
     void ConfigurePlayer();
     void ConfigureEnemy();
 
+    void SetModel(std::shared_ptr<const Model> model);
+    bool HasModel() const { return m_modelInstance != nullptr; }
+
     void SetControls(
         float pitchCommand,
         float rollCommand,
@@ -87,6 +92,10 @@ private:
         const glm::vec3& engineColor);
 
     std::vector<AircraftPart> m_parts;
+    std::shared_ptr<const Model> m_model;
+    std::unique_ptr<ModelInstance> m_modelInstance;
+    glm::mat4 m_modelTransform{1.0f};
+    glm::vec3 m_modelTint{1.0f};
     float m_gearPosition = 1.0f;
     float m_rollControl = 0.0f;
     float m_pitchControl = 0.0f;

@@ -11,6 +11,13 @@
 
 namespace
 {
+    constexpr float kEnemyAcceleration = 8.0f;
+    constexpr float kEnemyDeceleration = 14.0f;
+    constexpr float kAdvancedLateralAccel = 80.0f;
+    constexpr float kSimpleLateralAccel = 55.0f;
+    constexpr float kAdvancedMaxTurnRate = 0.85f;
+    constexpr float kSimpleMaxTurnRate = 0.60f;
+
     glm::vec3 FlatDirection(const glm::vec3& direction)
     {
         glm::vec3 flat(direction.x, 0.0f, direction.z);
@@ -114,7 +121,14 @@ void Enemy::Update(float deltaTime, const EnemyContext& context)
     float desiredSpeed = 180.0f;
     glm::vec3 desiredDirection = ChooseDesiredDirection(context, desiredSpeed);
 
-    const float turnRate = m_advanced ? 1.05f : 0.72f;
+    // Turn radius now grows with speed like the player's force model. The AI
+    // can no longer orbit inside the player at high speed.
+    const float requestedTurn = Math::AngleBetween(m_forward, desiredDirection);
+    desiredSpeed *= 1.0f - 0.20f * std::clamp(requestedTurn / 1.2f, 0.0f, 1.0f);
+
+    const float lateralAccel = m_advanced ? kAdvancedLateralAccel : kSimpleLateralAccel;
+    const float maxTurnRate = m_advanced ? kAdvancedMaxTurnRate : kSimpleMaxTurnRate;
+    const float turnRate = std::min(maxTurnRate, lateralAccel / std::max(m_speed, 1.0f));
     m_forward = Math::MoveTowards(m_forward, desiredDirection, turnRate * deltaTime);
 
     const glm::vec3 flatForward = FlatDirection(m_forward);
@@ -125,7 +139,9 @@ void Enemy::Update(float deltaTime, const EnemyContext& context)
     m_bankAngle = Math::Damp(m_bankAngle, desiredBank, 3.2f, deltaTime);
 
     const float targetSpeed = std::clamp(desiredSpeed, 80.0f, 420.0f);
-    m_speed = Math::Damp(m_speed, targetSpeed, 1.35f, deltaTime);
+    const float maxSpeedChange =
+        (targetSpeed > m_speed ? kEnemyAcceleration : kEnemyDeceleration) * deltaTime;
+    m_speed += std::clamp(targetSpeed - m_speed, -maxSpeedChange, maxSpeedChange);
     m_throttle = std::clamp((m_speed - 70.0f) / 350.0f, 0.0f, 1.0f);
 
     m_position += m_forward * m_speed * deltaTime;
@@ -157,13 +173,13 @@ glm::vec3 Enemy::ChooseDesiredDirection(const EnemyContext& context, float& desi
     {
         desired = glm::normalize(glm::vec3(-m_position.x, 0.2f, -m_position.z));
         m_stateLabel = "RETURN";
-        desiredSpeed = 260.0f;
+        desiredSpeed = 240.0f;
     }
     else if (m_position.y < context.terrainHeight + 170.0f)
     {
         desired = glm::normalize(m_forward + glm::vec3(0.0f, 1.5f, 0.0f));
         m_stateLabel = "PULL UP";
-        desiredSpeed = 300.0f;
+        desiredSpeed = 260.0f;
     }
     else if (distance < 230.0f)
     {
@@ -173,7 +189,7 @@ glm::vec3 Enemy::ChooseDesiredDirection(const EnemyContext& context, float& desi
         const float sideSign = (m_id % 2 == 0) ? 1.0f : -1.0f;
         desired = glm::normalize(
             m_forward * 0.4f + breakSide * sideSign + glm::vec3(0.0f, 0.35f, 0.0f));
-        desiredSpeed = 330.0f;
+        desiredSpeed = 280.0f;
         m_stateLabel = "OVERSHOOT";
     }
     else if (m_missileThreat)
@@ -185,7 +201,7 @@ glm::vec3 Enemy::ChooseDesiredDirection(const EnemyContext& context, float& desi
         const float sideSign = (m_id % 2 == 0) ? 1.0f : -1.0f;
         desired = glm::normalize(side * sideSign + m_forward * 0.35f + glm::vec3(0.0f, 0.45f, 0.0f));
         m_stateLabel = "EVADE";
-        desiredSpeed = 400.0f;
+        desiredSpeed = 320.0f;
     }
     else if (!m_advanced)
     {
@@ -201,7 +217,7 @@ glm::vec3 Enemy::ChooseDesiredDirection(const EnemyContext& context, float& desi
         }
         const glm::vec3 aim = context.playerPosition + glm::vec3(0.0f, climbOffset, 0.0f);
         desired = glm::normalize(aim - m_position);
-        desiredSpeed = distance > 900.0f ? 260.0f : (distance < 350.0f ? 150.0f : 210.0f);
+        desiredSpeed = distance > 900.0f ? 240.0f : (distance < 350.0f ? 140.0f : 190.0f);
         m_stateLabel = distance > 900.0f ? "PURSUIT" : "CLOSE IN";
     }
     else
@@ -219,13 +235,13 @@ glm::vec3 Enemy::ChooseDesiredDirection(const EnemyContext& context, float& desi
             const float sideSign = (m_id % 2 == 0) ? 1.0f : -1.0f;
             desired = glm::normalize(
                 breakSide * sideSign + glm::vec3(0.0f, 0.55f, 0.0f) - toPlayerNormalized * 0.25f);
-            desiredSpeed = 340.0f;
+            desiredSpeed = 280.0f;
             m_stateLabel = "BREAK";
         }
         else if (distance > 2200.0f || aheadDot < -0.45f)
         {
             desired = leadDirection;
-            desiredSpeed = 350.0f;
+            desiredSpeed = 300.0f;
             m_stateLabel = "INTERCEPT";
         }
         else
@@ -233,7 +249,7 @@ glm::vec3 Enemy::ChooseDesiredDirection(const EnemyContext& context, float& desi
             desired = leadDirection;
             const float aimError = Math::AngleBetween(m_forward, toPlayerNormalized);
             desiredSpeed =
-                aimError < 0.35f ? (distance < 500.0f ? 150.0f : 240.0f) : 330.0f;
+                aimError < 0.35f ? (distance < 500.0f ? 130.0f : 210.0f) : 280.0f;
             m_stateLabel = "ATTACK";
         }
     }
